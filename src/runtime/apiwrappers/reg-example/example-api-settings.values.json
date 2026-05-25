@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "componentName": "ExampleTrackerAPI",
+    "description": "Example runtime tracker package settings values (tracker-specific extension)",
+    "version": "1.0.0",
+    "lastModified": "2026-05-24T00:00:00.000Z",
+    "lifecycle": {
+      "bootstrapPhase": "early",
+      "dependencies": [],
+      "requiredBy": []
+    },
+    "categories": [
+      {
+        "id": "general",
+        "label": "Tracker Identity & Protocol",
+        "description": "Tracker display identity, authentication, and status protocol values",
+        "order": 10,
+        "icon": "settings"
+      },
+      {
+        "id": "network",
+        "label": "Network & API",
+        "description": "Connection settings, health check endpoint, and API endpoint references",
+        "order": 20,
+        "icon": "cloud"
+      },
+      {
+        "id": "performance",
+        "label": "Performance & Reliability",
+        "description": "Caching, rate limiting, retry, and resilience configuration",
+        "order": 30,
+        "icon": "speed"
+      }
+    ],
+    "settingsContractVersion": "1.0.0"
+  },
+  "settings": {
+    "ui.label": "Example Tracker",
+    "ui.icon": "tracker-icons/example.svg",
+    "ui.credentialsTemplate": [
+      { "key": "username", "label": "Username", "type": "text", "required": true, "description": "Your tracker account username" },
+      { "key": "password", "label": "Password", "type": "password", "required": true, "description": "Your tracker account password" }
+    ],
+    "statusMapping.READING": "reading",
+    "statusMapping.COMPLETED": "completed",
+    "statusMapping.PLAN_TO_READ": "plan_to_read",
+    "statusMapping.ON_HOLD": "on_hold",
+    "statusMapping.DROPPED": "dropped",
+    "statusMapping.RE_READING": "re_reading",
+    "api.baseUrl": "https://api.example.com",
+    "api.endpoints.series.template": "${baseUrl}/series",
+    "connection.timeout.connect": 5000,
+    "connection.timeout.request": 30000,
+    "connection.timeout.search": 60000,
+    "connection.pool.keepAlive": true,
+    "connection.pool.maxSockets": 10,
+    "connection.pool.maxFreeSockets": 5,
+    "cache.enabled": true,
+    "cache.provider": "memory",
+    "cache.ttl.default": 3600,
+    "cache.ttl.seriesMetadata": 86400,
+    "rateLimit.global.enabled": true,
+    "rateLimit.global.maxConcurrent": 5,
+    "rateLimit.global.maxPerSecond": 5,
+    "rateLimit.global.maxPerMinute": 60,
+    "rateLimit.global.queueSize": 50,
+    "rateLimit.perEndpoint.enabled": true,
+    "rateLimit.perEndpoint.defaultDelay": 1000,
+    "rateLimit.perEndpoint.search": 1000,
+    "retry.enabled": true,
+    "retry.maxAttempts": 3,
+    "retry.backoff.type": "exponential",
+    "retry.backoff.initialDelay": 1000,
+    "retry.backoff.multiplier": 2,
+    "retry.backoff.maxDelay": 10000,
+    "retry.retryableErrors": ["ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", 502, 503, 504, 429],
+    "resilience.circuitBreaker.enabled": false,
+    "resilience.circuitBreaker.failureThreshold": 5,
+    "resilience.circuitBreaker.failureWindow": 10000,
+    "resilience.circuitBreaker.openDuration": 30000,
+    "resilience.healthCheck.enabled": false,
+    "resilience.healthCheck.endpoint": "/series",
+    "resilience.healthCheck.interval": 60000,
+    "search.fuzzyThreshold": 0.6,
+    "search.containmentScore": 0.85,
+    "search.candidateLimit": 5,
+    "search.exactMatchPolicy": "first"
+  }
+}

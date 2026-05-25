@@ -1,0 +1,548 @@
+{
+  "metadata": {
+    "componentName": "ExampleTrackerAPI",
+    "description": "Example runtime tracker package settings definition — replace 'example' with your tracker name throughout",
+    "version": "1.0.0",
+    "lastModified": "2026-05-24T00:00:00.000Z",
+    "lifecycle": {
+      "bootstrapPhase": "early",
+      "dependencies": [],
+      "requiredBy": []
+    },
+    "categories": [
+      {
+        "id": "general",
+        "label": "Tracker Identity & Protocol",
+        "description": "Tracker display identity, authentication, and status protocol values",
+        "order": 10,
+        "icon": "settings"
+      },
+      {
+        "id": "network",
+        "label": "Network & API",
+        "description": "Connection settings, health check endpoint, and API endpoint references",
+        "order": 20,
+        "icon": "cloud"
+      },
+      {
+        "id": "performance",
+        "label": "Performance & Reliability",
+        "description": "Caching, rate limiting, retry, and resilience configuration",
+        "order": 30,
+        "icon": "speed"
+      }
+    ],
+    "settingsContractVersion": "1.0.0"
+  },
+  "schema": {
+    "ui.label": {
+      "type": "string",
+      "required": true,
+      "default": "Example Tracker",
+      "description": "Display name shown in the tracker UI panel",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 10
+    },
+    "ui.icon": {
+      "type": "string",
+      "required": true,
+      "default": "tracker-icons/example.svg",
+      "description": "Relative path to the tracker's icon asset (within the package)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 20
+    },
+    "ui.credentialsTemplate": {
+      "type": "array",
+      "required": true,
+      "default": [
+        { "key": "username", "label": "Username", "type": "text", "required": true, "description": "Your tracker account username" },
+        { "key": "password", "label": "Password", "type": "password", "required": true, "description": "Your tracker account password" }
+      ],
+      "description": "Credential input field definitions used to render the login form",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 30
+    },
+    "credentials.primary": {
+      "type": "credential",
+      "required": false,
+      "default": {},
+      "description": "Stored user credentials (managed by the host keychain adapter)",
+      "readOnly": false,
+      "isBasic": true,
+      "category": "general",
+      "order": 40
+    },
+    "statusMapping.READING": {
+      "type": "string",
+      "required": true,
+      "default": "reading",
+      "description": "Tracker's native value for the READING reading status",
+      "readOnly": true,
+      "isBasic": true,
+      "category": "general",
+      "order": 50
+    },
+    "statusMapping.COMPLETED": {
+      "type": "string",
+      "required": true,
+      "default": "completed",
+      "description": "Tracker's native value for the COMPLETED reading status",
+      "readOnly": true,
+      "isBasic": true,
+      "category": "general",
+      "order": 60
+    },
+    "statusMapping.PLAN_TO_READ": {
+      "type": "string",
+      "required": true,
+      "default": "plan_to_read",
+      "description": "Tracker's native value for the PLAN_TO_READ reading status",
+      "readOnly": true,
+      "isBasic": true,
+      "category": "general",
+      "order": 70
+    },
+    "statusMapping.ON_HOLD": {
+      "type": "string",
+      "required": true,
+      "default": "on_hold",
+      "description": "Tracker's native value for the ON_HOLD reading status",
+      "readOnly": true,
+      "isBasic": true,
+      "category": "general",
+      "order": 80
+    },
+    "statusMapping.DROPPED": {
+      "type": "string",
+      "required": true,
+      "default": "dropped",
+      "description": "Tracker's native value for the DROPPED reading status",
+      "readOnly": true,
+      "isBasic": true,
+      "category": "general",
+      "order": 90
+    },
+    "statusMapping.RE_READING": {
+      "type": "string",
+      "required": true,
+      "default": "re_reading",
+      "description": "Tracker's native value for the RE_READING reading status",
+      "readOnly": true,
+      "isBasic": true,
+      "category": "general",
+      "order": 100
+    },
+    "connection.timeout.connect": {
+      "type": "number",
+      "required": true,
+      "default": 5000,
+      "description": "TCP connection timeout in milliseconds",
+      "validation": { "min": 100, "max": 300000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 10
+    },
+    "connection.timeout.request": {
+      "type": "number",
+      "required": true,
+      "default": 30000,
+      "description": "HTTP request timeout in milliseconds",
+      "validation": { "min": 100, "max": 300000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 20
+    },
+    "connection.timeout.search": {
+      "type": "number",
+      "required": true,
+      "default": 60000,
+      "description": "HTTP timeout in milliseconds for search operations",
+      "validation": { "min": 100, "max": 300000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 30
+    },
+    "connection.pool.keepAlive": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Keep HTTP connections alive between requests",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 40
+    },
+    "connection.pool.maxSockets": {
+      "type": "number",
+      "required": true,
+      "default": 10,
+      "description": "Maximum concurrent HTTP sockets to the tracker API",
+      "validation": { "min": 1, "max": 100 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 50
+    },
+    "connection.pool.maxFreeSockets": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum idle HTTP sockets to keep in the pool",
+      "validation": { "min": 0, "max": 50 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 60
+    },
+    "resilience.healthCheck.endpoint": {
+      "type": "string",
+      "required": true,
+      "default": "/series",
+      "description": "API endpoint path used for health check probes",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 70
+    },
+    "api.baseUrl": {
+      "type": "string",
+      "required": true,
+      "default": "https://api.example.com",
+      "description": "Base URL for the tracker API — replace with actual API base URL",
+      "validation": { "pattern": "^https://" },
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 200
+    },
+    "api.endpoints.series.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/series",
+      "description": "URL template for the series detail endpoint",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 300
+    },
+    "cache.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable response caching",
+      "readOnly": false,
+      "isBasic": true,
+      "category": "performance",
+      "order": 10
+    },
+    "cache.provider": {
+      "type": "string",
+      "required": true,
+      "default": "memory",
+      "description": "Cache backend provider",
+      "validation": { "enum": ["memory", "redis", "none"] },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 20
+    },
+    "cache.ttl.default": {
+      "type": "number",
+      "required": true,
+      "default": 3600,
+      "description": "Default cache TTL in seconds",
+      "validation": { "min": 1, "max": 86400 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 30
+    },
+    "rateLimit.global.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable global request rate limiting",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 100
+    },
+    "rateLimit.global.maxConcurrent": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum concurrent requests to the tracker API",
+      "validation": { "min": 1, "max": 50 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 110
+    },
+    "rateLimit.global.maxPerSecond": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum requests per second to the tracker API",
+      "validation": { "min": 1, "max": 100 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 120
+    },
+    "rateLimit.global.maxPerMinute": {
+      "type": "number",
+      "required": true,
+      "default": 60,
+      "description": "Maximum requests per minute to the tracker API",
+      "validation": { "min": 1, "max": 3600 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 130
+    },
+    "rateLimit.global.queueSize": {
+      "type": "number",
+      "required": true,
+      "default": 50,
+      "description": "Maximum queued requests when rate limit is active",
+      "validation": { "min": 1, "max": 500 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 140
+    },
+    "rateLimit.perEndpoint.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable per-endpoint rate limiting",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 200
+    },
+    "rateLimit.perEndpoint.defaultDelay": {
+      "type": "number",
+      "required": true,
+      "default": 1000,
+      "description": "Default inter-request delay (ms) for endpoints without a specific delay",
+      "validation": { "min": 0, "max": 10000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 210
+    },
+    "retry.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable automatic request retry on failure",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 300
+    },
+    "retry.maxAttempts": {
+      "type": "number",
+      "required": true,
+      "default": 3,
+      "description": "Maximum retry attempts per request",
+      "validation": { "min": 1, "max": 10 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 310
+    },
+    "retry.backoff.type": {
+      "type": "string",
+      "required": true,
+      "default": "exponential",
+      "description": "Retry backoff strategy",
+      "validation": { "enum": ["fixed", "linear", "exponential"] },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 320
+    },
+    "retry.backoff.initialDelay": {
+      "type": "number",
+      "required": true,
+      "default": 1000,
+      "description": "Initial retry backoff delay in milliseconds",
+      "validation": { "min": 100, "max": 10000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 330
+    },
+    "retry.backoff.multiplier": {
+      "type": "number",
+      "required": true,
+      "default": 2,
+      "description": "Backoff delay multiplier applied on each retry",
+      "validation": { "min": 1.1, "max": 5 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 340
+    },
+    "retry.backoff.maxDelay": {
+      "type": "number",
+      "required": true,
+      "default": 10000,
+      "description": "Maximum retry backoff delay in milliseconds",
+      "validation": { "min": 1000, "max": 60000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 350
+    },
+    "retry.retryableErrors": {
+      "type": "array",
+      "required": true,
+      "default": ["ETIMEDOUT", "ECONNRESET", "ECONNREFUSED", 502, 503, 504, 429],
+      "description": "HTTP status codes and network error codes that trigger a retry",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 360
+    },
+    "resilience.circuitBreaker.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": false,
+      "description": "Enable circuit breaker for this tracker (disabled until Phase 10.8)",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 400
+    },
+    "resilience.circuitBreaker.failureThreshold": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Number of failures within failureWindow before the circuit opens",
+      "validation": { "min": 1, "max": 50 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 410
+    },
+    "resilience.circuitBreaker.failureWindow": {
+      "type": "number",
+      "required": true,
+      "default": 10000,
+      "description": "Rolling window in milliseconds for counting failures",
+      "validation": { "min": 1000, "max": 60000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 420
+    },
+    "resilience.circuitBreaker.openDuration": {
+      "type": "number",
+      "required": true,
+      "default": 30000,
+      "description": "Duration in milliseconds the circuit stays open before attempting reset",
+      "validation": { "min": 1000, "max": 300000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 430
+    },
+    "resilience.healthCheck.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": false,
+      "description": "Enable periodic health check probes (disabled until Phase 10.8)",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 500
+    },
+    "resilience.healthCheck.interval": {
+      "type": "number",
+      "required": true,
+      "default": 60000,
+      "description": "Health check probe interval in milliseconds",
+      "validation": { "min": 5000, "max": 300000 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 510
+    },
+    "search.fuzzyThreshold": {
+      "type": "number",
+      "required": true,
+      "default": 0.6,
+      "description": "Minimum title similarity score (0-1) to classify a candidate as a fuzzy match",
+      "validation": { "min": 0.01, "max": 0.99 },
+      "readOnly": false,
+      "isBasic": true,
+      "category": "performance",
+      "order": 520
+    },
+    "search.containmentScore": {
+      "type": "number",
+      "required": true,
+      "default": 0.85,
+      "description": "Similarity score assigned when one title slug contains the other, before Jaccard calculation",
+      "validation": { "min": 0.5, "max": 1.0 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 530
+    },
+    "search.candidateLimit": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum ranked title candidates retained per search snapshot",
+      "validation": { "min": 1, "max": 25 },
+      "readOnly": false,
+      "isBasic": true,
+      "category": "performance",
+      "order": 540
+    },
+    "search.exactMatchPolicy": {
+      "type": "string",
+      "required": true,
+      "default": "first",
+      "description": "Stop on first exact title match (first) or evaluate all variants for best rank (highestScore)",
+      "validation": { "enum": ["first", "highestScore"] },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 550
+    },
+    "rateLimit.perEndpoint.search": {
+      "type": "number",
+      "required": false,
+      "default": 1000,
+      "description": "Per-request delay (ms) for the series search endpoint — endpoint-coupled, not user-editable",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "performance",
+      "order": 600
+    },
+    "cache.ttl.seriesMetadata": {
+      "type": "number",
+      "required": false,
+      "default": 86400,
+      "description": "Cache TTL in seconds for series metadata responses — tracker-scoped, not user-editable",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "performance",
+      "order": 601
+    }
+  }
+}

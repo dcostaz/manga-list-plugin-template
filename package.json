@@ -1,0 +1,22 @@
+{
+  "name": "manga-list-tracker-template",
+  "version": "1.0.0",
+  "description": "Template for building manga-list runtime tracker packages",
+  "main": "src/runtime/apiwrappers/reg-example/tracker-module.cjs",
+  "scripts": {
+    "build": "node scripts/build-runtime-tracker-package.cjs",
+    "build:runtime": "node scripts/build-runtime-tracker-package.cjs",
+    "test": "node --test tests/unit/*.test.cjs"
+  },
+  "keywords": [
+    "manga",
+    "tracker",
+    "template"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "jszip": "^3.10.1"
+  }
+}
