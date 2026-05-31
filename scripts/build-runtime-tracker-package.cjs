@@ -195,10 +195,12 @@ function buildEffectiveSettingsDocument() {
  * @returns {Record<string, unknown>}
  */
 function buildManifest(hostApiVersion) {
+  const majorVersion = String(hostApiVersion || '1.0.0').split('.')[0] || '1';
   return {
     serviceName: 'example',
     wrapperId: 'example',
     hostApiVersion,
+    hostContractVersionRange: `^${majorVersion}.0.0`,
     dtoContractVersion: TRACKER_DTO_CONTRACT_VERSION,
     settingsContractVersion: TRACKER_SETTINGS_CONTRACT_VERSION,
     entrypoints: {
