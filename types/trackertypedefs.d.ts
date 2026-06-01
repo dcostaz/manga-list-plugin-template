@@ -58,6 +58,18 @@ export type CredentialsRequiredCallback = (
   serviceName: string,
 ) => Promise<TrackerCredentials | null>;
 
+/** Retry settings accepted by the host's syncWithRetry utility. */
+export interface TrackerRetrySettings {
+  /** Maximum number of total attempts (default 3). */
+  maxAttempts?: number;
+  /** Base delay in milliseconds for the first retry (default 500). */
+  baseDelayMs?: number;
+  /** Maximum delay cap in milliseconds (default 10 000). */
+  maxDelayMs?: number;
+  /** Whether to add random jitter to each delay (default true). */
+  jitter?: boolean;
+}
+
 // ---------------------------------------------------------------------------
 // Settings document shape (mirrors the effective JSON written into the zip)
 // ---------------------------------------------------------------------------
