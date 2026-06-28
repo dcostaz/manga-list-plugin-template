@@ -1,28 +1,38 @@
 'use strict';
 
 const ExampleAPISettings = require('./api-settings-example.cjs');
-const { TRACKER_DTO_CONTRACT_VERSION } = require('../trackerdtocontract.cjs');
+const { PLUGIN_CONTRACT_VERSION } = require('../plugindtocontract.cjs');
 
-const SERVICE_NAME = 'example';
+const PLUGIN_NAME = 'example';
+const PLUGIN_TYPE = Object.freeze(['tracker']);
+const CAPABILITIES = Object.freeze(['tracker.search', 'plugin.live']);
 
-/** @typedef {import('../../../../types/trackertypedefs').TrackerServiceSettings} TrackerServiceSettings */
-/** @typedef {import('../../../../types/trackertypedefs').TrackerAPIWrapperCtorParams} TrackerAPIWrapperCtorParams */
-/** @typedef {import('../../../../types/trackertypedefs').TrackerAPIWrapperInitOptions} TrackerAPIWrapperInitOptions */
-/** @typedef {import('../../../../types/trackertypedefs').TrackerHttpClientLike} TrackerHttpClientLike */
-/** @typedef {import('../../../../types/trackertypedefs').TrackerCredentials} TrackerCredentials */
-/** @typedef {import('../../../../types/trackertypedefs').CredentialsRequiredCallback} CredentialsRequiredCallback */
-/** @typedef {import('../../../../types/trackertypedefs').TrackerCacheAdapterLike} TrackerCacheAdapterLike */
+/** @typedef {import('../../../../types/plugintypedefs').PluginInitResult} PluginInitResult */
+/** @typedef {import('../../../../types/plugintypedefs').PluginStatus} PluginStatus */
+/** @typedef {import('../../../../types/plugintypedefs').PluginSearchResult} PluginSearchResult */
+/** @typedef {import('../../../../types/plugintypedefs').PluginSearchOptions} PluginSearchOptions */
+/** @typedef {import('../../../../types/plugintypedefs').PluginLiveQueryResult} PluginLiveQueryResult */
+/** @typedef {import('../../../../types/plugintypedefs').PluginActionResult} PluginActionResult */
+/** @typedef {import('../../../../types/plugintypedefs').PluginAPISettingsLike} PluginAPISettingsLike */
+/** @typedef {import('../../../../types/plugintypedefs').PluginServiceSettings} PluginServiceSettings */
+/** @typedef {import('../../../../types/plugincontexttypedefs').PluginContextLike} PluginContextLike */
 
-class ExampleAPIWrapper {
-  static get serviceName() {
-    return SERVICE_NAME;
+class ExamplePluginWrapper {
+  static get pluginName() {
+    return PLUGIN_NAME;
   }
 
   /**
-   * @param {TrackerAPIWrapperCtorParams} [params]
+   * @param {{
+   *   context: PluginContextLike | null,
+   *   apiSettings?: PluginAPISettingsLike | null,
+   *   serviceSettings?: PluginServiceSettings | null,
+   * }} params
    */
   constructor(params = {}) {
     const p = params && typeof params === 'object' ? params : {};
+
+    this._context = p.context || null;
 
     this._apiSettings = p.apiSettings && typeof p.apiSettings === 'object' && typeof p.apiSettings.toLegacyFormat === 'function'
       ? p.apiSettings
@@ -32,38 +42,44 @@ class ExampleAPIWrapper {
       ? p.serviceSettings
       : {};
 
-    this._onCredentialsRequired = typeof p.onCredentialsRequired === 'function'
-      ? p.onCredentialsRequired
-      : null;
-
-    this._httpClient = p.httpClient && typeof p.httpClient === 'object'
-      ? p.httpClient
-      : null;
-
-    this._cacheAdapter = p.cacheAdapter && typeof p.cacheAdapter === 'object'
-      ? p.cacheAdapter
-      : null;
+    this._status = 'initializing';
   }
 
-  get apiSettings() {
-    return this._apiSettings;
-  }
+  get pluginName() { return PLUGIN_NAME; }
+  get pluginType() { return PLUGIN_TYPE; }
+  get capabilities() { return CAPABILITIES; }
+  get contractVersion() { return PLUGIN_CONTRACT_VERSION; }
 
-  get settings() {
-    return this._settings;
-  }
+  get apiSettings() { return this._apiSettings; }
+  get settings() { return this._settings; }
 
-  get serviceName() {
-    return SERVICE_NAME;
-  }
-
-  get dtoContractVersion() {
-    return TRACKER_DTO_CONTRACT_VERSION;
+  /**
+   * Called by the host once after init(). Perform any async setup here.
+   * @returns {Promise<PluginInitResult>}
+   */
+  async initialize() {
+    this._status = 'ok';
+    return { status: 'ok' };
   }
 
   /**
-   * @param {TrackerAPIWrapperInitOptions} [options]
-   * @returns {Promise<ExampleAPIWrapper>}
+   * Returns the current operational status of the plugin.
+   * @returns {PluginStatus}
+   */
+  getStatus() {
+    return { status: this._status };
+  }
+
+  /**
+   * Factory — called by PluginService with the host-injected context.
+   *
+   * @param {{
+   *   context?: PluginContextLike | null,
+   *   apiSettings?: PluginAPISettingsLike | null,
+   *   serviceSettings?: PluginServiceSettings | null,
+   *   settingsPath?: string,
+   * }} [options]
+   * @returns {Promise<ExamplePluginWrapper>}
    */
   static async init(options = {}) {
     const opts = options && typeof options === 'object' ? options : {};
@@ -75,100 +91,68 @@ class ExampleAPIWrapper {
       apiSettings = await ExampleAPISettings.init({ settingsPath: opts.settingsPath });
     }
 
-    const httpClient = opts.httpClient && typeof opts.httpClient === 'object'
-      ? opts.httpClient
-      : typeof opts.httpClientFactory === 'function'
-        ? opts.httpClientFactory()
-        : null;
-
-    const cacheAdapter = opts.cacheAdapter && typeof opts.cacheAdapter === 'object'
-      ? opts.cacheAdapter
-      : typeof opts.cacheAdapterFactory === 'function'
-        ? opts.cacheAdapterFactory()
-        : null;
-
     const serviceSettings = opts.serviceSettings && typeof opts.serviceSettings === 'object' && !Array.isArray(opts.serviceSettings)
       ? opts.serviceSettings
       : {};
 
-    return new ExampleAPIWrapper({
+    return new ExamplePluginWrapper({
+      context: opts.context || null,
       apiSettings,
       serviceSettings,
-      onCredentialsRequired: typeof opts.onCredentialsRequired === 'function' ? opts.onCredentialsRequired : undefined,
-      httpClient,
-      cacheAdapter,
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // tracker.search
+  // ---------------------------------------------------------------------------
 
   /**
    * Search for series by title.
    * @param {string} query
-   * @returns {Promise<Array<Record<string, unknown>>>}
+   * @param {PluginSearchOptions} [_options]
+   * @returns {Promise<PluginSearchResult[]>}
    */
-  async search(query) {
-    // TODO: implement API call
+  async search(query, _options) {
+    const normalised = this._context
+      ? this._context.utils.sanitizeForSearch(query)
+      : String(query || '');
+    // TODO: implement API call using normalised query
+    void normalised;
     return [];
   }
 
+  // ---------------------------------------------------------------------------
+  // plugin.live
+  // ---------------------------------------------------------------------------
+
   /**
-   * Get series details by tracker ID — returns the raw API payload envelope.
-   * @param {string | null} trackerId
-   * @returns {Promise<Record<string, unknown>>}
+   * Query live data for a plugin entry.
+   * @param {string} pluginEntryId
+   * @returns {Promise<PluginLiveQueryResult>}
    */
-  async getSeriesByIdRaw(trackerId) {
-    const id = typeof trackerId === 'string' ? trackerId : '';
-    // TODO: implement API call; return raw payload wrapped in the standard envelope
+  async queryLive(pluginEntryId) {
+    // TODO: implement live data fetch
     return {
-      trackerId: id,
-      operation: 'getSeriesByIdRaw',
-      payload: {
-        id,
-        title: '',
-        alternativeTitles: [],
-        description: null,
-        status: null,
-        year: null,
-        genres: [],
-        authors: [],
-        publishers: [],
-        url: null,
-        cover: null,
-        metadata: null,
+      status: 'ok',
+      data: {
+        pluginEntryId,
+        linkState: 'linked',
+        fetchedAt: new Date().toISOString(),
+        sections: [],
       },
     };
   }
 
   /**
-   * Get reading progress for a series — returns the raw API payload envelope.
-   * @param {string | null} trackerId
-   * @returns {Promise<Record<string, unknown>>}
+   * Execute a named action for a plugin entry.
+   * @param {string} actionId
+   * @param {string} _pluginEntryId
+   * @returns {Promise<PluginActionResult>}
    */
-  async getUserProgressRaw(trackerId) {
-    const id = typeof trackerId === 'string' ? trackerId : '';
-    // TODO: implement API call
-    return {
-      trackerId: id,
-      operation: 'getUserProgressRaw',
-      payload: {
-        trackerId: id,
-        status: null,
-        chapter: null,
-        volume: null,
-        rating: null,
-        lastUpdated: null,
-      },
-    };
-  }
-
-  /**
-   * Update reading progress for a series.
-   * @param {string} trackerId
-   * @param {Record<string, unknown>} progress
-   * @returns {Promise<void>}
-   */
-  async updateUserProgress(trackerId, progress) {
-    // TODO: implement API call
+  async executeAction(actionId, _pluginEntryId) {
+    // TODO: implement action handling
+    return { status: 'error', message: `Unknown action: ${actionId}`, retryable: false };
   }
 }
 
-module.exports = ExampleAPIWrapper;
+module.exports = ExamplePluginWrapper;

@@ -1,0 +1,11 @@
+{
+  "pluginName": "example",
+  "pluginType": "tracker",
+  "pluginContractVersion": "1.0.0",
+  "hostApiVersion": "1.0.0",
+  "capabilities": ["tracker.search", "plugin.live"],
+  "entrypoints": {
+    "pluginModule": "apiwrappers/reg-example/plugin-module.cjs",
+    "settingsFile": "apiwrappers/reg-example/example-api-settings.json"
+  }
+}
