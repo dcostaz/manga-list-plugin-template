@@ -6,39 +6,36 @@ const path = require('path');
 const archiver = require('archiver');
 const pkg = require('../package.json');
 const {
-  TRACKER_DTO_CONTRACT_VERSION,
-  TRACKER_SETTINGS_CONTRACT_VERSION,
-} = require(path.join(__dirname, '..', 'src', 'runtime', 'apiwrappers', 'trackerdtocontract.cjs'));
+  PLUGIN_CONTRACT_VERSION,
+  PLUGIN_SETTINGS_CONTRACT_VERSION,
+} = require(path.join(__dirname, '..', 'src', 'runtime', 'apiwrappers', 'plugindtocontract.cjs'));
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const MANIFEST_SOURCE_PATH = path.join(ROOT_DIR, 'plugin-package.json');
 const SETTINGS_DEFINITION_SOURCE = path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'example-api-settings.definition.json');
 const SETTINGS_VALUES_SOURCE = path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'example-api-settings.values.json');
-const SETTINGS_EFFECTIVE_DEST = path.join('apiwrappers', 'reg-example', 'example-api-settings.json').replace(/\\/g, '/');
+const SETTINGS_EFFECTIVE_DEST = 'apiwrappers/reg-example/example-api-settings.json';
 
 /** @typedef {{ src: string, dest: string }} RuntimePackageFileMapping */
 
 /** @type {RuntimePackageFileMapping[]} */
 const FILE_MAPPINGS = [
   {
-    src: path.join('src', 'runtime', 'apiwrappers', 'trackerdtocontract.cjs'),
-    dest: path.join('apiwrappers', 'trackerdtocontract.cjs').replace(/\\/g, '/'),
+    src: path.join('src', 'runtime', 'apiwrappers', 'plugindtocontract.cjs'),
+    dest: 'apiwrappers/plugindtocontract.cjs',
   },
   {
     src: path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'api-wrapper-example.cjs'),
-    dest: path.join('apiwrappers', 'reg-example', 'api-wrapper-example.cjs').replace(/\\/g, '/'),
+    dest: 'apiwrappers/reg-example/api-wrapper-example.cjs',
   },
   {
     src: path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'api-settings-example.cjs'),
-    dest: path.join('apiwrappers', 'reg-example', 'api-settings-example.cjs').replace(/\\/g, '/'),
+    dest: 'apiwrappers/reg-example/api-settings-example.cjs',
   },
   {
-    src: path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'mapper-example.cjs'),
-    dest: path.join('apiwrappers', 'reg-example', 'mapper-example.cjs').replace(/\\/g, '/'),
-  },
-  {
-    src: path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'tracker-module.cjs'),
-    dest: path.join('apiwrappers', 'reg-example', 'tracker-module.cjs').replace(/\\/g, '/'),
+    src: path.join('src', 'runtime', 'apiwrappers', 'reg-example', 'plugin-module.cjs'),
+    dest: 'apiwrappers/reg-example/plugin-module.cjs',
   },
 ];
 
@@ -81,7 +78,7 @@ function resolveOutputPath(explicitPath) {
   if (explicitPath && explicitPath.trim()) {
     return path.resolve(explicitPath.trim());
   }
-  const fileName = `manga-list-tracker-template-runtime-${pkg.version}.zip`;
+  const fileName = `manga-list-plugin-template-runtime-${pkg.version}.zip`;
   return path.join(DIST_DIR, fileName);
 }
 
@@ -128,8 +125,40 @@ function getObjectProperty(source, key, label) {
 }
 
 /**
- * Build the effective settings document used by host runtime loading.
- * Merges definition (schema) and values (settings) into a single payload.
+ * Reads source plugin-package.json, validates pluginContractVersion, and stamps
+ * hostApiVersion. Returns the manifest object to be written into the zip.
+ *
+ * @param {string} hostApiVersion
+ * @returns {Record<string, unknown>}
+ */
+function buildManifest(hostApiVersion) {
+  const source = readJsonObjectFile(MANIFEST_SOURCE_PATH, 'plugin-package.json');
+
+  const declared = typeof source.pluginContractVersion === 'string'
+    ? source.pluginContractVersion.trim()
+    : '';
+  if (!declared) {
+    throw new Error('plugin-package.json must include pluginContractVersion');
+  }
+  const declaredMajor = declared.split('.')[0];
+  const contractMajor = PLUGIN_CONTRACT_VERSION.split('.')[0];
+  if (declaredMajor !== contractMajor) {
+    throw new Error(
+      `plugin-package.json pluginContractVersion major (${declared}) does not match ` +
+      `PLUGIN_CONTRACT_VERSION major (${PLUGIN_CONTRACT_VERSION})`,
+    );
+  }
+
+  return {
+    ...source,
+    hostApiVersion,
+    pluginContractVersion: declared,
+  };
+}
+
+/**
+ * Merges definition (schema) and values (settings) into a single effective
+ * settings document for the zip.
  *
  * @returns {{ metadata: Record<string, unknown>, schema: Record<string, unknown>, settings: Record<string, unknown> }}
  */
@@ -158,11 +187,15 @@ function buildEffectiveSettingsDocument() {
   if (!valuesContractVersion) {
     throw new Error('settings values metadata.settingsContractVersion is required');
   }
-  if (definitionContractVersion !== TRACKER_SETTINGS_CONTRACT_VERSION) {
-    throw new Error(`settings definition metadata.settingsContractVersion must match TRACKER_SETTINGS_CONTRACT_VERSION (${TRACKER_SETTINGS_CONTRACT_VERSION}), got '${definitionContractVersion}'`);
+  if (definitionContractVersion !== PLUGIN_SETTINGS_CONTRACT_VERSION) {
+    throw new Error(
+      `settings definition metadata.settingsContractVersion must match PLUGIN_SETTINGS_CONTRACT_VERSION (${PLUGIN_SETTINGS_CONTRACT_VERSION}), got '${definitionContractVersion}'`,
+    );
   }
-  if (valuesContractVersion !== TRACKER_SETTINGS_CONTRACT_VERSION) {
-    throw new Error(`settings values metadata.settingsContractVersion must match TRACKER_SETTINGS_CONTRACT_VERSION (${TRACKER_SETTINGS_CONTRACT_VERSION}), got '${valuesContractVersion}'`);
+  if (valuesContractVersion !== PLUGIN_SETTINGS_CONTRACT_VERSION) {
+    throw new Error(
+      `settings values metadata.settingsContractVersion must match PLUGIN_SETTINGS_CONTRACT_VERSION (${PLUGIN_SETTINGS_CONTRACT_VERSION}), got '${valuesContractVersion}'`,
+    );
   }
 
   /** @type {Record<string, unknown>} */
@@ -189,35 +222,12 @@ function buildEffectiveSettingsDocument() {
 }
 
 /**
- * Build the tracker-package.json manifest written into the zip.
- *
- * @param {string} hostApiVersion
- * @returns {Record<string, unknown>}
- */
-function buildManifest(hostApiVersion) {
-  const majorVersion = String(hostApiVersion || '1.0.0').split('.')[0] || '1';
-  return {
-    serviceName: 'example',
-    wrapperId: 'example',
-    hostApiVersion,
-    hostContractVersionRange: `^${majorVersion}.0.0`,
-    dtoContractVersion: TRACKER_DTO_CONTRACT_VERSION,
-    settingsContractVersion: TRACKER_SETTINGS_CONTRACT_VERSION,
-    entrypoints: {
-      trackerModule: 'apiwrappers/reg-example/tracker-module.cjs',
-      mapperModule: 'apiwrappers/reg-example/mapper-example.cjs',
-      settingsFile: SETTINGS_EFFECTIVE_DEST,
-    },
-  };
-}
-
-/**
- * Build the runtime tracker package zip.
+ * Build the runtime plugin package zip.
  *
  * @param {{ outputPath?: string | null, hostApiVersion?: string | null }} [options]
  * @returns {Promise<{ outputPath: string }>}
  */
-async function buildRuntimeTrackerPackage(options = {}) {
+async function buildRuntimePluginPackage(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const resolvedOutputPath = resolveOutputPath(opts.outputPath || null);
   const resolvedHostApiVersion = resolveHostApiVersion(opts.hostApiVersion || null);
@@ -235,17 +245,13 @@ async function buildRuntimeTrackerPackage(options = {}) {
     archive.on('error', reject);
     archive.pipe(output);
 
-    // Static source files
     for (const { src, dest } of FILE_MAPPINGS) {
       const srcPath = path.join(ROOT_DIR, src);
       archive.file(srcPath, { name: dest });
     }
 
-    // Generated effective settings document
     archive.append(JSON.stringify(effectiveSettings, null, 2), { name: SETTINGS_EFFECTIVE_DEST });
-
-    // Package manifest
-    archive.append(JSON.stringify(manifest, null, 2), { name: 'tracker-package.json' });
+    archive.append(JSON.stringify(manifest, null, 2), { name: 'plugin-package.json' });
 
     archive.finalize();
   });
@@ -254,18 +260,17 @@ async function buildRuntimeTrackerPackage(options = {}) {
 module.exports = {
   buildEffectiveSettingsDocument,
   buildManifest,
-  buildRuntimeTrackerPackage,
+  buildRuntimePluginPackage,
 };
 
-// Run directly
 if (require.main === module) {
   const { outputPath, hostApiVersion } = parseCliArgs(process.argv.slice(2));
 
-  buildRuntimeTrackerPackage({ outputPath, hostApiVersion })
+  buildRuntimePluginPackage({ outputPath, hostApiVersion })
     .then(({ outputPath: out }) => {
       const manifest = buildManifest(resolveHostApiVersion(hostApiVersion));
-      console.log(`Runtime tracker package built: ${out}`);
-      console.log(`Manifest service=${manifest.serviceName} hostApiVersion=${manifest.hostApiVersion} dtoContractVersion=${manifest.dtoContractVersion}`);
+      console.log(`Runtime plugin package built: ${out}`);
+      console.log(`Manifest pluginName=${manifest.pluginName} hostApiVersion=${manifest.hostApiVersion} pluginContractVersion=${manifest.pluginContractVersion}`);
     })
     .catch((error) => {
       console.error('Build failed:', error instanceof Error ? error.message : String(error));
