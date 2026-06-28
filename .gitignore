@@ -1,2 +1,3 @@
 node_modules/
 dist/
+src/runtime/apiwrappers/reg-adapter-example/build/

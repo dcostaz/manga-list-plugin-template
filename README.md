@@ -1,21 +1,16 @@
 # manga-list-tracker-template
 
-Template repository for building **manga-list runtime tracker packages**.
-Clone this repo, search-replace `example` with your tracker's service name, implement the API calls, and you have a conforming runtime package ready to load into the host.
+Template repository for building **manga-list plugin packages** — both tracker plugins and adapter plugins.
+
+Clone this repo, replace `example` with your plugin name, implement the API calls, and you have a conforming package ready to install into the host.
 
 ---
 
 ## Overview
 
-The manga-list host uses a three-tier settings model:
+The Unified Plugin System uses a single `plugin-package.json` manifest and a single `PluginPackageLoader`. All external sources — reading-list trackers, data adapters, local file scanners — are plugins installed to `~/plugins/`. The manifest declares the `pluginType` and a `capabilities[]` array; the loader enforces which fields are required for each capability.
 
-| Tier | Source | Mutability |
-|------|--------|------------|
-| 1 — Package defaults | `example-api-settings.definition.json` (schema `default`) | Read-only (baked in) |
-| 2 — Tracker-supplied values | `example-api-settings.values.json` | Read-only (baked in) |
-| 3 — Host overrides | Injected at runtime by the host | User-editable where `readOnly: false` |
-
-The build step merges Tiers 1 and 2 into a single effective settings document (`example-api-settings.json`) which is zipped alongside the CJS source files. The host loads this zip, validates the settings contract, and wires up the wrapper class.
+**No legacy path.** `tracker-package.json` is not recognised by the loader and will be rejected with a migration error. Use `plugin-package.json` for all plugin types.
 
 ---
 
@@ -25,207 +20,417 @@ The build step merges Tiers 1 and 2 into a single effective settings document (`
 src/
   runtime/
     apiwrappers/
-      trackerdtocontract.cjs             — contract version constants (do not edit)
-      reg-example/
-        example-api-settings.definition.json  — schema for all settings keys
-        example-api-settings.values.json      — tracker-specific default values
-        api-settings-example.cjs              — ExampleAPISettings class
-        api-wrapper-example.cjs               — ExampleAPIWrapper class (stub methods)
-        mapper-example.cjs                    — ExampleTrackerMapper class
-        tracker-module.cjs                    — module descriptor (host entry point)
+      plugindtocontract.cjs            — capability constants + FilterNotApplicableError
+      reg-example/                     — tracker plugin example (tracker.search + plugin.live)
+        plugin-package.json            — source manifest (stamped at build time)
+        example-api-settings.definition.json
+        example-api-settings.values.json
+        api-settings-example.cjs
+        api-wrapper-example.cjs
+        plugin-module.cjs
+      reg-adapter-example/             — adapter plugin example (all adapter capabilities)
+        plugin-package.json            — source manifest (stamped at build time)
+        plugin-settings.json           — single merged settings file
+        api-settings-adapter-example.cjs
+        api-wrapper-adapter-example.cjs
+        plugin-module.cjs
+        build/                         — generated zip (gitignored)
 scripts/
-  build-runtime-tracker-package.cjs     — build script (produces zip in dist/)
+  build-runtime-plugin-package.cjs     — build script for tracker example → dist/
+  build-adapter-example-package.cjs    — build script for adapter example → reg-adapter-example/build/
 tests/
   unit/
-    build-runtime-tracker-package.test.cjs
+    plugin-contract.test.cjs
     runtime-settings.test.cjs
     runtime-wrapper-contract.test.cjs
 types/
-  trackertypedefs.d.ts                  — JSDoc type definitions
+  plugintypedefs.d.ts                  — PluginAPILike + all DTOs
+  plugincontexttypedefs.d.ts           — PluginContextLike (host-injected context)
 .github/
   workflows/
-    tests.yml                           — CI: run tests on all branches
-    release-runtime-zip.yml             — CD: build zip on version tag push
+    tests.yml
+    release-runtime-zip.yml
 ```
 
 ---
 
-## How to use this template
+## Tracker vs adapter — what's different
 
-### Step 1 — Clone and rename
+| Concern | Tracker | Adapter |
+|---|---|---|
+| `pluginType` | `"tracker"` | `"adapter"` |
+| `syncOptions` block | **Required** when `tracker.sync` declared | Not present |
+| `statusVocabulary` | In `syncOptions` — maps 6 local statuses to remote values | Not applicable |
+| Remote sync methods | `subscribe`, `unsubscribe`, `pullProgress`, `pushProgress`, `updateRating`, `refreshCredentials` | Not present |
+| Metadata enrichment | Optional via `adapter.enrich` if declared as dual-type | `findMatches`, `buildLinkContribution`, `syncEnrichment` |
+| Workspace | Optional (`workspace.list` + `workspace.get`) | Typically declared |
+| Credentials | Managed by `PluginCredentialBroker`; passed per invocation | Not required unless plugin hits a remote API |
 
-```bash
-git clone https://github.com/dcostaz/manga-list-tracker-template.git manga-list-tracker-myservice
-cd manga-list-tracker-myservice
+---
+
+## Capability constants reference
+
+Declared in `plugin-package.json` under `capabilities[]`. Constants exported from `plugindtocontract.cjs`.
+
+| Capability | Constant | Methods required | Typical plugin type |
+|---|---|---|---|
+| `tracker.search` | `CAPABILITY_TRACKER_SEARCH` | `search()` | tracker |
+| `tracker.sync` | `CAPABILITY_TRACKER_SYNC` | `subscribe()`, `unsubscribe()`, `pullProgress()`, `pushProgress()`, `updateRating()`, `refreshCredentials()` | tracker |
+| `tracker.file` | `CAPABILITY_TRACKER_FILE` | `pullProgress()`, `pushProgress()` | tracker (file-based, no remote API) |
+| `tracker.cover` | `CAPABILITY_TRACKER_COVER` | `searchCovers()`, `getCoverById()`, `downloadCover()` | tracker |
+| `tracker.cover.upload` | `CAPABILITY_TRACKER_COVER_UPLOAD` | `uploadCover()`, `deleteCover()` | tracker |
+| `adapter.enrich` | `CAPABILITY_ADAPTER_ENRICH` | `findMatches()`, `buildLinkContribution()`, `syncEnrichment()` | adapter |
+| `adapter.import` | `CAPABILITY_ADAPTER_IMPORT` | `bulkImport()` | adapter |
+| `adapter.discover` | `CAPABILITY_ADAPTER_DISCOVER` | `discoverNew()` | adapter |
+| `workspace.list` | `CAPABILITY_WORKSPACE_LIST` | `listEntries()` | any (requires `workspace.get`) |
+| `workspace.get` | `CAPABILITY_WORKSPACE_GET` | `getEntry()` | any (requires `workspace.list`) |
+| `workspace.import` | `CAPABILITY_WORKSPACE_IMPORT` | `bulkImport()` | any |
+| `workspace.discover` | `CAPABILITY_WORKSPACE_DISCOVER` | `discoverNew()` | any |
+| `plugin.live` | `CAPABILITY_PLUGIN_LIVE` | `queryLive()`, `executeAction()` | any |
+| `plugin.cardBadge` | `CAPABILITY_PLUGIN_CARD_BADGE` | `queryBatch()` | any |
+| `plugin.filter` | `CAPABILITY_PLUGIN_FILTER` | `queryFilter()` | any |
+
+**Retired capability (loader rejects):** `adapter.workspace` → use `workspace.list` + `workspace.get` instead.
+
+`workspace.list` and `workspace.get` must always be declared together; the loader rejects either without the other.
+
+---
+
+## Tracker authoring guide
+
+### plugin-package.json for trackers
+
+```json
+{
+  "pluginName": "mytracker",
+  "pluginType": "tracker",
+  "pluginContractVersion": "1.0.0",
+  "hostApiVersion": "1.0.0",
+  "capabilities": ["tracker.search", "tracker.sync", "tracker.cover"],
+  "entrypoints": {
+    "pluginModule": "apiwrappers/reg-mytracker/plugin-module.cjs",
+    "settingsFile": "apiwrappers/reg-mytracker/mytracker-api-settings.json"
+  },
+  "iconPath": "images/mytracker-icon.svg",
+  "syncOptions": {
+    "searchRequiresAuth": true,
+    "supportsStatusSync": true,
+    "supportsRatingSync": true,
+    "supportsChapterSync": true,
+    "supportsVolumeSync": false,
+    "statusVocabulary": {
+      "READING":      "reading",
+      "COMPLETED":    "completed",
+      "PLAN_TO_READ": "plan_to_read",
+      "ON_HOLD":      "on_hold",
+      "DROPPED":      "dropped",
+      "RE_READING":   null
+    }
+  }
+}
 ```
 
-Search-replace `example` (case-sensitive) with your tracker's service name in:
+### syncOptions reference
 
-- All file and directory names (`reg-example/` → `reg-myservice/`, `*-example.*` → `*-myservice.*`)
-- `api-wrapper-example.cjs` — `SERVICE_NAME`, class name, `serviceName` property
-- `api-settings-example.cjs` — class name, `componentName`
-- `mapper-example.cjs` — class name, `this.trackerId`
-- `tracker-module.cjs` — `wrapperId`, `mapperEntry` paths
-- `example-api-settings.definition.json` / `example-api-settings.values.json` — `componentName`, file paths in descriptions
-- `build-runtime-tracker-package.cjs` — `SETTINGS_*_SOURCE`, `SETTINGS_EFFECTIVE_DEST`, `FILE_MAPPINGS`, `buildManifest()`
-- `package.json` — `name`, `main`
+| Field | Type | Description |
+|---|---|---|
+| `searchRequiresAuth` | boolean | When `true`, `tracker.search` / `link/findMatches` requires a valid credential. When `false`, search is available without sign-in. |
+| `supportsStatusSync` | boolean | Whether the tracker API has a writable reading status field. |
+| `supportsRatingSync` | boolean | Whether the tracker API has a writable rating field. |
+| `supportsChapterSync` | boolean | Whether the tracker API has a writable chapter field. |
+| `supportsVolumeSync` | boolean | Whether the tracker API has a writable volume field. |
+| `statusVocabulary` | object | Maps all 6 local status keys to remote values. Required. |
 
-### Step 2 — Update settings
+### statusVocabulary guide
 
-Edit `reg-example/example-api-settings.definition.json`:
+`statusVocabulary` maps each of the 6 local reading statuses to the remote value your tracker API expects. All 6 keys must be present; missing keys cause loader rejection.
 
-- Keep **all 44 shared keys** exactly as-is (orders, `readOnly`, `isBasic` must not change).
-- Update `api.*` keys to point at your real API base URL and endpoints.
-- Add tracker-scoped `cache.ttl.*` and `rateLimit.perEndpoint.*` keys starting at order ≥ 600.
-- Update `statusMapping.*` defaults to your API's actual status string/enum values.
-- Update `ui.label`, `ui.icon`, `ui.credentialsTemplate` defaults.
+| Local status key | Meaning |
+|---|---|
+| `READING` | Currently reading |
+| `COMPLETED` | Finished |
+| `PLAN_TO_READ` | On the to-read list |
+| `ON_HOLD` | Paused |
+| `DROPPED` | Abandoned |
+| `RE_READING` | Reading again |
 
-Edit `reg-example/example-api-settings.values.json` to match.
+Setting a key to `null` means the tracker has no native concept for that status. The host skips the `subscribe()` or `pushProgress()` call for null-mapped statuses and emits a notification to the user. Users can promote a null entry to a custom remote value via host settings without touching the manifest — user settings win over manifest defaults.
 
-### Step 3 — Implement API calls
+```json
+"statusVocabulary": {
+  "READING":      "Reading List",
+  "PLAN_TO_READ": "Wish List",
+  "COMPLETED":    "Complete List",
+  "DROPPED":      "Unfinished",
+  "ON_HOLD":      "Hold List",
+  "RE_READING":   null          ← skipped; user can override in settings
+}
+```
 
-Open `api-wrapper-example.cjs` and implement:
+### Tracker methods
 
-- `search(query)` — return raw array from the tracker API
-- `getSeriesByIdRaw(trackerId)` — return raw series payload
-- `getUserProgressRaw(trackerId)` — return raw progress payload
-- `updateUserProgress(trackerId, progress)` — post progress update
+**`tracker.sync` required methods:**
 
-Open `mapper-example.cjs` and implement:
+```ts
+subscribe(
+  pluginEntryId: string,
+  context: {
+    readingStatus: string   // local status name e.g. 'READING'
+    chapter?: number
+    rating?: number
+  }
+): Promise<void>
 
-- `toSearchResultDtos(raw)` — map raw search results to DTO array
-- `toSeriesDetailDto(raw)` — map raw entity to series DTO
-- `toStatusDto(raw)` — map raw progress to status DTO
+unsubscribe(pluginEntryId: string): Promise<void>
+pullProgress(pluginEntryId: string): Promise<PluginProgressDTO>
+pushProgress(pluginEntryId: string, progress: PluginProgressDTO): Promise<void>
+updateRating(pluginEntryId: string, rating: number): Promise<void>
+refreshCredentials(currentCredential: PluginCredential | null): Promise<PluginCredential | null>
+```
 
-### Step 4 — Build and test
+The host enforces `statusVocabulary` mapping before calling `subscribe()` or `pushProgress()`. If the mapped value is `null`, the call is skipped — the plugin never sees it.
 
-```bash
-npm install
-npm test
-npm run build
-# → dist/manga-list-tracker-<name>-runtime-<version>.zip
+### subscribe() context parameter
+
+```ts
+context: {
+  readingStatus: string   // local status name ('READING', 'COMPLETED', etc.)
+  chapter?: number        // current chapter at subscribe time
+  rating?: number         // user rating at subscribe time (0–10)
+}
+```
+
+Map `context.readingStatus` to the remote value via your tracker's internal status table. The host has already verified the vocabulary mapping is non-null before calling.
+
+---
+
+## Adapter authoring guide
+
+### plugin-package.json for adapters
+
+Adapters have no `syncOptions` block. They typically declare workspace capabilities and `adapter.enrich`.
+
+```json
+{
+  "pluginName": "myadapter",
+  "pluginType": "adapter",
+  "pluginContractVersion": "1.0.0",
+  "hostApiVersion": "1.0.0",
+  "capabilities": [
+    "adapter.enrich",
+    "workspace.list",
+    "workspace.get",
+    "plugin.live",
+    "plugin.cardBadge",
+    "plugin.filter"
+  ],
+  "entrypoints": {
+    "pluginModule": "apiwrappers/reg-myadapter/plugin-module.cjs",
+    "settingsFile": "apiwrappers/reg-myadapter/plugin-settings.json"
+  },
+  "workspace": {
+    "workspaceId": "plugin:myadapter",
+    "enabled": true,
+    "displayLabel": "My Adapter",
+    "iconPath": "images/myadapter-icon.svg",
+    "cardDisplay": {
+      "titleField": "title",
+      "altNameField": "altTitles",
+      "statusField": "entryStatus",
+      "metricField": "chapterCount",
+      "badgeFields": []
+    },
+    "sortableFields": ["title", "lastUpdated"],
+    "detailLayout": [
+      { "sectionId": "overview", "type": "stat-grid", "label": "Overview", "fields": ["entryStatus", "chapterCount"] },
+      { "sectionId": "live",     "type": "live-embed", "label": "Live Data" }
+    ]
+  },
+  "filterSchema": {
+    "entryStatus": {
+      "type": "enum",
+      "values": ["active", "completed", "unknown"],
+      "label": "Entry status"
+    }
+  }
+}
+```
+
+**Workspace block validation rules:**
+- `workspaceId` must be `plugin:<pluginName>`.
+- `workspace.list` requires `workspace.cardDisplay`.
+- `workspace.get` requires non-empty `workspace.detailLayout[]`.
+- A `detailLayout` section with `type: "live-embed"` requires `plugin.live` in `capabilities[]`.
+- `plugin.filter` requires a `filterSchema` block.
+
+### Adapter methods
+
+See `reg-adapter-example/` for fully annotated stubs of every required method.
+
+**`adapter.enrich`:**
+- `findMatches(title, options?)` — return candidates; used in the link workflow.
+- `buildLinkContribution(pluginEntryId)` — return `PluginLinkContribution`; called once on link confirmation.
+- `syncEnrichment(localTrackerEntry)` — refresh stable metadata; called on staleness check and on-demand.
+
+**`workspace.list` + `workspace.get`:**
+- `listEntries(filters, pagination)` — paginated list. Apply `filters.includeIds`/`excludeIds` server-side; `totalCount` must be post-filter.
+- `getEntry(pluginEntryId)` — full `PluginWorkspaceEntry` with typed field map matching `cardDisplay` and `detailLayout` field names.
+
+**`plugin.live`:**
+- `queryLive(pluginEntryId)` — returns `PluginLiveQueryResult` discriminated union (`ok | offline | not_found | error`). Timeout: 10 s.
+- `executeAction(actionId, pluginEntryId)` — called on per-row action button click. Timeout: 30 s.
+
+**`plugin.cardBadge`:**
+- `queryBatch(pluginEntryIds)` — batch badge state. Timeout: 5 s; silent fallback on timeout.
+
+**`plugin.filter`:**
+- `queryFilter(spec)` — return UUID array (restrictive; `[]` = no matches). Throw `FilterNotApplicableError` when no field in `spec` matches `filterSchema`; host treats as pass-through.
+
+---
+
+## Credential model
+
+`PluginCredentialBroker` owns all credential storage. Plugins never store or request credentials themselves.
+
+| Method | Who calls it | When |
+|---|---|---|
+| `getCredential(pluginName)` | Host (ApiPluginHandler) | Before each API invocation that needs auth |
+| `setCredential(pluginName, credential)` | Host (sign-in flow) | After successful authentication |
+| `clearCredential(pluginName)` | Host | On sign-out or token invalidation |
+| `refreshCredentials(current)` | **Plugin** (called by broker) | When `credential.expiresAt` is past or a 401 is received |
+
+`refreshCredentials(currentCredential)` is declared on the plugin wrapper:
+
+```ts
+refreshCredentials(currentCredential: PluginCredential | null): Promise<PluginCredential | null>
+```
+
+The broker calls it when the cached credential has expired. Return the refreshed credential, or `null` to signal that re-authentication is required. The broker caches the result; the plugin never caches credentials itself.
+
+`PluginCredential` shape:
+
+```ts
+interface PluginCredential {
+  token: string
+  expiresAt?: string    // ISO timestamp; broker uses this to schedule proactive refresh
+  metadata?: unknown    // plugin-specific; opaque to the host
+}
 ```
 
 ---
 
-## Required shared keys
+## Settings — 3-tier merge
 
-The host validator (`_validateSettingsContractContent`) enforces that **all of the following keys exist** in the effective settings document with the exact `category`, `order`, `readOnly`, and `isBasic` values shown.
+| Tier | Source | Mutability |
+|---|---|---|
+| 1 — Package defaults | Definition JSON (`default` in schema) | Read-only (baked in) |
+| 2 — Plugin-supplied values | Values JSON (`settings` in values file) | Read-only (baked in) |
+| 3 — Host overrides | Injected at runtime by the host settings UI | User-editable where `readOnly: false` |
 
-### General category
+**Tracker example** uses two files merged at build time:
+- `example-api-settings.definition.json` — full schema with `default` values
+- `example-api-settings.values.json` — plugin-specific overrides
+- Build step merges them into `example-api-settings.json` (the effective settings document included in the zip)
 
-| Key | Order | readOnly | isBasic |
-|-----|-------|----------|---------|
-| `ui.label` | 10 | true | false |
-| `ui.icon` | 20 | true | false |
-| `ui.credentialsTemplate` | 30 | true | false |
-| `credentials.primary` | 40 | false | true |
-| `statusMapping.READING` | 50 | true | true |
-| `statusMapping.COMPLETED` | 60 | true | true |
-| `statusMapping.PLAN_TO_READ` | 70 | true | true |
-| `statusMapping.ON_HOLD` | 80 | true | true |
-| `statusMapping.DROPPED` | 90 | true | true |
-| `statusMapping.RE_READING` | 100 | true | true |
+**Adapter example** uses a single pre-merged file (`plugin-settings.json`) shipped directly in the zip. Both approaches produce the same effective settings document shape: `{ metadata, schema, settings }`.
 
-### Network category (shared, orders 10–70)
+**Path token expansion:** Settings of type `string` that contain `%USER_HOME%` or `%TEMP%` are expanded by the host before the plugin receives them. Plugins receive already-expanded absolute paths and must not call any path-expansion function themselves.
 
-| Key | Order | readOnly | isBasic |
-|-----|-------|----------|---------|
-| `connection.timeout.connect` | 10 | false | false |
-| `connection.timeout.request` | 20 | false | false |
-| `connection.timeout.search` | 30 | false | false |
-| `connection.pool.keepAlive` | 40 | false | false |
-| `connection.pool.maxSockets` | 50 | false | false |
-| `connection.pool.maxFreeSockets` | 60 | false | false |
-| `resilience.healthCheck.endpoint` | 70 | false | false |
+**Required settings document shape:**
 
-Tracker-scoped `api.*` and endpoint keys belong in network, orders ≥ 200.
-
-### Performance category (shared, orders 10–550)
-
-| Key | Order | readOnly | isBasic |
-|-----|-------|----------|---------|
-| `cache.enabled` | 10 | false | true |
-| `cache.provider` | 20 | false | false |
-| `cache.ttl.default` | 30 | false | false |
-| `rateLimit.global.enabled` | 100 | false | false |
-| `rateLimit.global.maxConcurrent` | 110 | false | false |
-| `rateLimit.global.maxPerSecond` | 120 | false | false |
-| `rateLimit.global.maxPerMinute` | 130 | false | false |
-| `rateLimit.global.queueSize` | 140 | false | false |
-| `rateLimit.perEndpoint.enabled` | 200 | false | false |
-| `rateLimit.perEndpoint.defaultDelay` | 210 | false | false |
-| `retry.enabled` | 300 | false | false |
-| `retry.maxAttempts` | 310 | false | false |
-| `retry.backoff.type` | 320 | false | false |
-| `retry.backoff.initialDelay` | 330 | false | false |
-| `retry.backoff.multiplier` | 340 | false | false |
-| `retry.backoff.maxDelay` | 350 | false | false |
-| `retry.retryableErrors` | 360 | false | false |
-| `resilience.circuitBreaker.enabled` | 400 | false | false |
-| `resilience.circuitBreaker.failureThreshold` | 410 | false | false |
-| `resilience.circuitBreaker.failureWindow` | 420 | false | false |
-| `resilience.circuitBreaker.openDuration` | 430 | false | false |
-| `resilience.healthCheck.enabled` | 500 | false | false |
-| `resilience.healthCheck.interval` | 510 | false | false |
-| `search.fuzzyThreshold` | 520 | false | true |
-| `search.containmentScore` | 530 | false | false |
-| `search.candidateLimit` | 540 | false | true |
-| `search.exactMatchPolicy` | 550 | false | false |
-
-Tracker-scoped performance keys (endpoint-coupled rate limits, cache TTLs) belong at orders ≥ 600.
-
----
-
-## Locked key rules
-
-The host validator enforces these immutable constraints — deviating is a **hard error** that rejects the package:
-
-| Key prefix | readOnly | isBasic |
-|------------|----------|---------|
-| `api.*` | must be `true` | must be `false` |
-| `ui.*` | must be `true` | must be `false` |
-| `statusMapping.*` | must be `true` | must be `true` |
-| `cache.ttl.*` (except `cache.ttl.default`) | must be `true` | must be `false` |
-| `rateLimit.perEndpoint.*` (except `enabled` and `defaultDelay`) | must be `true` | must be `false` |
-
----
-
-## Contract versioning
-
-Versions are declared in `src/runtime/apiwrappers/trackerdtocontract.cjs`:
-
-- **`TRACKER_DTO_CONTRACT_VERSION`** (`2.0.0`) — shape of DTO objects exchanged between tracker and host.
-- **`TRACKER_SETTINGS_CONTRACT_VERSION`** (`1.0.0`) — shape of the settings document.
-
-### Versioning policy
-
-| Bump | Meaning | Action required |
-|------|---------|-----------------|
-| **Major** | Host or tracker must change code to remain compatible | Tracker developer **must** update implementation before next release |
-| **Minor** | Backwards-compatible addition | Tracker may ignore new optional keys initially |
-| New requirement rolled out | Dual-support window: warn in version N, enforce in version N+1 | Update by version N+1 to avoid hard errors |
-| Breaking change | Hard cut with major version bump | No soft migration path |
+```json
+{
+  "metadata": {
+    "componentName": "MyPluginAPI",
+    "settingsContractVersion": "1.0.0"
+  },
+  "schema": {
+    "ui.label": { "type": "string", "default": "My Plugin", "readOnly": true, "isBasic": false, "category": "general", "order": 10 }
+  },
+  "settings": {
+    "ui.label": "My Plugin"
+  }
+}
+```
 
 ---
 
 ## Build output
 
-`npm run build` produces `dist/manga-list-tracker-<name>-runtime-<version>.zip` containing:
+**Tracker example:**
+```
+npm run build
+# → dist/manga-list-plugin-template-runtime-<version>.zip
+```
+
+**Adapter example:**
+```
+npm run build:adapter-example
+# → src/runtime/apiwrappers/reg-adapter-example/build/reg-adapter-example.zip
+```
+
+ZIP contents (both examples follow this layout):
 
 ```
-tracker-package.json
+plugin-package.json                              ← stamped manifest
 apiwrappers/
-  trackerdtocontract.cjs
-  reg-example/
-    tracker-module.cjs
-    api-wrapper-example.cjs
-    api-settings-example.cjs
-    mapper-example.cjs
-    example-api-settings.json   ← merged effective settings
+  plugindtocontract.cjs
+  reg-<name>/
+    plugin-module.cjs
+    api-wrapper-<name>.cjs
+    api-settings-<name>.cjs
+    <name>-api-settings.json   OR   plugin-settings.json
 ```
 
-The host loads `tracker-package.json` first to discover entrypoints, then validates the settings document, then instantiates the wrapper.
+The loader reads `plugin-package.json` first, validates the manifest, then requires `entrypoints.pluginModule` to load `WrapperClass` and `SettingsClass`.
+
+---
+
+## Contract versioning
+
+`PLUGIN_CONTRACT_VERSION` in `plugindtocontract.cjs` governs the `PluginAPILike` shape.
+
+| Bump | Meaning | Action required |
+|---|---|---|
+| **Major** | Breaking change to `PluginAPILike` or manifest format | All plugins must update before next release |
+| **Minor** | New optional capability or field | Plugins may ignore new items initially |
+
+Adding a new capability constant requires:
+1. A new entry in `plugindtocontract.cjs`.
+2. Corresponding method(s) added to `PluginAPILike` in `plugintypedefs.d.ts`.
+3. An entry in the capability constants table above and in §5 of the system plan.
+
+---
+
+## How to use this template
+
+### Tracker plugin
+
+```bash
+git clone https://github.com/dcostaz/manga-list-tracker-template.git manga-list-mytracker
+cd manga-list-mytracker
+```
+
+1. Copy `src/runtime/apiwrappers/reg-example/` to `src/runtime/apiwrappers/reg-mytracker/` and rename all `example` occurrences to `mytracker`.
+2. Update `plugin-package.json` at the repo root: set `pluginName`, `capabilities`, `syncOptions.statusVocabulary`.
+3. Implement `search()`, `subscribe()`, `pullProgress()`, `pushProgress()`, `updateRating()`, `refreshCredentials()` in the wrapper class.
+4. Update `scripts/build-runtime-plugin-package.cjs`: update `FILE_MAPPINGS` and `SETTINGS_*` paths.
+
+```bash
+npm install && npm test && npm run build
+```
+
+### Adapter plugin
+
+1. Copy `src/runtime/apiwrappers/reg-adapter-example/` to `src/runtime/apiwrappers/reg-myadapter/`.
+2. Rename all `adapter-example` occurrences to `myadapter`.
+3. Update `plugin-package.json` inside the directory: `pluginName`, `workspace.workspaceId`, `filterSchema`, `cardDisplay` field names.
+4. Implement all adapter methods (see stubs in `api-wrapper-adapter-example.cjs`).
+5. Copy `scripts/build-adapter-example-package.cjs` to `scripts/build-myadapter-package.cjs` and update paths.
+
+```bash
+npm install && npm test && node scripts/build-myadapter-package.cjs
+```
 
 ---
 

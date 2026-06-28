@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build-runtime-plugin-package.cjs",
     "build:runtime": "node scripts/build-runtime-plugin-package.cjs",
+    "build:adapter-example": "node scripts/build-adapter-example-package.cjs",
     "test": "node --test tests/unit/*.test.cjs"
   },
   "keywords": [

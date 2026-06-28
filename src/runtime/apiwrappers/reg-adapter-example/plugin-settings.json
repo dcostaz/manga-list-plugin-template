@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "componentName": "AdapterExampleAPI",
+    "description": "Example adapter plugin settings — replace 'adapter-example' with your plugin name throughout",
+    "version": "1.0.0",
+    "lastModified": "2026-06-28T00:00:00.000Z",
+    "lifecycle": {
+      "bootstrapPhase": "early",
+      "dependencies": [],
+      "requiredBy": []
+    },
+    "settingsContractVersion": "1.0.0"
+  },
+  "schema": {
+    "ui.label": {
+      "type": "string",
+      "required": true,
+      "default": "Adapter Example",
+      "description": "Display name shown in the plugin workspace tab",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 10
+    },
+    "ui.icon": {
+      "type": "string",
+      "required": true,
+      "default": "images/adapter-example-icon.svg",
+      "description": "Relative path to the plugin icon asset (within the package)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 20
+    },
+    "dataSource.path": {
+      "type": "string",
+      "required": false,
+      "default": "",
+      "description": "Absolute path to the adapter data source directory or file. Supports %USER_HOME% and %TEMP% tokens — expanded by the host before the plugin receives the value.",
+      "readOnly": false,
+      "isBasic": true,
+      "category": "general",
+      "order": 30
+    },
+    "reconcile.confidenceThreshold": {
+      "type": "number",
+      "required": false,
+      "default": 0.85,
+      "description": "Minimum confidence score (0–1) for auto-linking an adapter entry to a LocalTracker entry",
+      "validation": { "min": 0.5, "max": 1.0 },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "general",
+      "order": 40
+    }
+  },
+  "settings": {
+    "ui.label": "Adapter Example",
+    "ui.icon": "images/adapter-example-icon.svg",
+    "dataSource.path": "",
+    "reconcile.confidenceThreshold": 0.85
+  }
+}

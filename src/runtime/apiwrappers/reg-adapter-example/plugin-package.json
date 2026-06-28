@@ -1,0 +1,51 @@
+{
+  "pluginName": "adapter-example",
+  "pluginType": "adapter",
+  "pluginContractVersion": "1.0.0",
+  "hostApiVersion": "1.0.0",
+  "capabilities": [
+    "adapter.enrich",
+    "workspace.list",
+    "workspace.get",
+    "plugin.live",
+    "plugin.cardBadge",
+    "plugin.filter"
+  ],
+  "entrypoints": {
+    "pluginModule": "apiwrappers/reg-adapter-example/plugin-module.cjs",
+    "settingsFile": "apiwrappers/reg-adapter-example/plugin-settings.json"
+  },
+  "workspace": {
+    "workspaceId": "plugin:adapter-example",
+    "enabled": true,
+    "displayLabel": "Adapter Example",
+    "cardDisplay": {
+      "titleField": "title",
+      "altNameField": "altTitles",
+      "statusField": "entryStatus",
+      "metricField": "chapterCount",
+      "badgeFields": []
+    },
+    "sortableFields": ["title", "lastUpdated"],
+    "detailLayout": [
+      {
+        "sectionId": "overview",
+        "type": "stat-grid",
+        "label": "Overview",
+        "fields": ["entryStatus", "chapterCount", "altTitles"]
+      },
+      {
+        "sectionId": "live-data",
+        "type": "live-embed",
+        "label": "Live Data"
+      }
+    ]
+  },
+  "filterSchema": {
+    "entryStatus": {
+      "type": "enum",
+      "values": ["active", "completed", "unknown"],
+      "label": "Entry status"
+    }
+  }
+}
