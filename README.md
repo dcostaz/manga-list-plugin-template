@@ -1,7 +1,7 @@
 # manga-list-plugin-template
 
 The starting point for a Manga List **tracker** plugin on contract **4.10.0**, built on
-[`@manga-list/plugin-sdk`](https://github.com/dcostaz/manga-list-plugin-sdk). The contract version is the SDK's
+[`@manga-list/plugin-sdk`](https://github.com/dozlab-net/manga-list-plugin-sdk). The contract version is the SDK's
 version: its types and its conformance suite (`@manga-list/plugin-sdk/testing`) are what a plugin is checked against,
 and this template is their worked example.
 
@@ -180,7 +180,7 @@ plugin's `pluginContractVersion`.
 ## The SDK dependency
 
 `@manga-list/plugin-sdk` is a devDependency pinned to the contract's tag
-(`git+https://github.com/dcostaz/manga-list-plugin-sdk.git#v4.10.0`). A new contract version is a new tag: move the pin with it.
+(`git+https://github.com/dozlab-net/manga-list-plugin-sdk.git#v4.10.0`). A new contract version is a new tag: move the pin with it.
 
 ## Manual integration tests
 
