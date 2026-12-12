@@ -2,7 +2,7 @@
 
 An adapter on `@manga-list/plugin-sdk`, contract **4.10.0**: a plugin whose source is a local file the host grants it,
 built with the same `definePlugin` as the tracker example (`../reg-example/`). Copy this folder for a new adapter and
-rename `adapter-example` throughout.
+rename `adapter-example` throughout; the steps are the repo README's *Make a new adapter*.
 
 ```
 source-adapter-example.cjs        reach: reads the data file at the call's path grant; unreadable → source_error
