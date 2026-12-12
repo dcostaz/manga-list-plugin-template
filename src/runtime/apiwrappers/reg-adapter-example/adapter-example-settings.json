@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "componentName": "AdapterExampleSettings",
+    "description": "Example adapter plugin settings: replace 'adapter-example' with your plugin name throughout",
+    "version": "1.0.0",
+    "settingsContractVersion": "1.2.0",
+    "categories": [
+      {
+        "id": "general",
+        "icon": "settings",
+        "order": 10,
+        "label": "Folders and files",
+        "description": "",
+        "page": "Example Adapter",
+        "pageOrder": 20,
+        "group": "Plugin settings",
+        "groupOrder": 50,
+        "pageIcon": "package",
+        "pageDescription": "How Manga List reads Example Adapter's files. A saved change takes effect at once."
+      }
+    ]
+  },
+  "schema": {
+    "dataSourcePath": {
+      "type": "string",
+      "required": false,
+      "default": "",
+      "label": "Data file",
+      "description": "Absolute path to the adapter's data file. Supports %USER_HOME% and %TEMP% tokens. The host sends the resolved path with each call; the plugin never reads it from here.",
+      "readOnly": false,
+      "isBasic": true,
+      "category": "general",
+      "order": 10
+    }
+  },
+  "settings": {
+    "dataSourcePath": ""
+  }
+}

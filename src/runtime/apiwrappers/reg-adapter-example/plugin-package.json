@@ -1,0 +1,37 @@
+{
+  "pluginName": "adapter-example",
+  "displayName": "Adapter Example",
+  "pluginType": "adapter",
+  "pluginContractVersion": "4.10.0",
+  "hostApiVersion": "1.0.0",
+  "capabilities": [
+    "file-path",
+    "enrich",
+    "watch.entry",
+    "watch.summary",
+    "filterable"
+  ],
+  "entrypoints": {
+    "pluginModule": "apiwrappers/reg-adapter-example/plugin-adapter-example.cjs",
+    "settingsFile": "apiwrappers/reg-adapter-example/adapter-example-settings.json"
+  },
+  "filePathOptions": {
+    "fields": [
+      { "key": "dataSourcePath", "label": "Data file", "kind": "file" }
+    ]
+  },
+  "filterSchema": {
+    "entryStatus": {
+      "type": "enum",
+      "values": ["active", "completed", "unknown"],
+      "label": "Entry status"
+    }
+  },
+  "workspace": {
+    "workspaceId": "plugin:adapter-example",
+    "enabled": true,
+    "displayLabel": "Adapter Example",
+    "entry": "web/index.html",
+    "callbacks": ["get-info", "find-in-mangalist", "read-now"]
+  }
+}

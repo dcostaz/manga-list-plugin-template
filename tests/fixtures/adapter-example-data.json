@@ -1,0 +1,5 @@
+[
+  { "id": "entry-1", "title": "A Title", "altTitles": ["Another Title"], "status": "active", "latestChapter": 42, "url": "https://example.invalid/a-title", "updatedAt": "2026-11-01T00:00:00.000Z" },
+  { "id": "entry-2", "title": "Second Title", "altTitles": [], "status": "completed", "latestChapter": 120, "url": null, "updatedAt": null },
+  { "id": "entry-3", "title": "Third Title", "status": "unknown" }
+]

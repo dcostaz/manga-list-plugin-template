@@ -1,0 +1,30 @@
+{
+  "name": "manga-list-plugin-template",
+  "version": "4.10.0",
+  "description": "Template for a manga-list plugin on @manga-list/plugin-sdk: a tracker (client, mapping, manifest) and an adapter example (source, mapping, manifest, surface).",
+  "main": "src/runtime/apiwrappers/reg-example/plugin-example.cjs",
+  "scripts": {
+    "build": "node scripts/build-runtime-plugin-package.cjs",
+    "build:runtime": "node scripts/build-runtime-plugin-package.cjs",
+    "build:adapter-example": "node scripts/build-adapter-example-package.cjs",
+    "test": "node --test \"tests/unit/*.test.cjs\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "manga",
+    "tracker",
+    "template"
+  ],
+  "author": "",
+  "license": "MIT-0",
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "@manga-list/plugin-sdk": "git+https://github.com/dcostaz/manga-list-plugin-sdk.git#v4.10.0",
+    "@types/archiver": "^8.0.0",
+    "@types/node": "^26.1.0",
+    "typescript": "^6.0.3"
+  }
+}

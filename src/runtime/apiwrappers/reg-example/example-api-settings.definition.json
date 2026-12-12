@@ -1,0 +1,625 @@
+{
+  "metadata": {
+    "componentName": "ExampleTrackerAPI",
+    "description": "Example runtime tracker package settings definition — replace 'example' with your tracker name throughout",
+    "version": "1.0.0",
+    "lastModified": "2026-11-25T00:00:00.000Z",
+    "lifecycle": {
+      "bootstrapPhase": "early",
+      "dependencies": [],
+      "requiredBy": []
+    },
+    "categories": [
+      {
+        "id": "general",
+        "label": "Name and reading lists",
+        "description": "Tracker display identity and status protocol values",
+        "order": 10,
+        "icon": "settings",
+        "page": "Example Tracker",
+        "pageOrder": 10,
+        "group": "Plugin settings",
+        "groupOrder": 50,
+        "pageIcon": "package",
+        "pageDescription": "How Manga List works with Example Tracker. A saved change takes effect at once."
+      },
+      {
+        "id": "network",
+        "label": "Connection",
+        "description": "Connection settings, health check endpoint, and API endpoint references",
+        "order": 20,
+        "icon": "cloud",
+        "page": "Example Tracker",
+        "pageOrder": 10,
+        "group": "Plugin settings",
+        "groupOrder": 50
+      },
+      {
+        "id": "performance",
+        "label": "Speed and reliability",
+        "description": "Caching, rate limiting, retry, and resilience configuration",
+        "order": 30,
+        "icon": "speed",
+        "page": "Example Tracker",
+        "pageOrder": 10,
+        "group": "Plugin settings",
+        "groupOrder": 50
+      }
+    ],
+    "settingsContractVersion": "1.2.0"
+  },
+  "schema": {
+    "ui.label": {
+      "type": "string",
+      "required": true,
+      "default": "Example Tracker",
+      "description": "Display name shown in the tracker UI panel",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 10,
+      "label": "Name shown"
+    },
+    "ui.icon": {
+      "type": "string",
+      "required": true,
+      "default": "tracker-icons/example.svg",
+      "description": "Relative path to the tracker's icon asset (within the package)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "general",
+      "order": 20,
+      "label": "Icon"
+    },
+    "connection.timeout.connect": {
+      "type": "number",
+      "required": true,
+      "default": 5000,
+      "description": "TCP connection timeout in milliseconds",
+      "validation": {
+        "min": 100,
+        "max": 300000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 10,
+      "label": "Time to connect"
+    },
+    "connection.timeout.request": {
+      "type": "number",
+      "required": true,
+      "default": 30000,
+      "description": "HTTP request timeout in milliseconds",
+      "validation": {
+        "min": 100,
+        "max": 300000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 20,
+      "label": "Time for a request"
+    },
+    "connection.timeout.search": {
+      "type": "number",
+      "required": true,
+      "default": 60000,
+      "description": "HTTP timeout in milliseconds for search operations",
+      "validation": {
+        "min": 100,
+        "max": 300000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 30,
+      "label": "Time for a search",
+      "helpText": "Longer, since a search can take a while."
+    },
+    "connection.pool.keepAlive": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Keep HTTP connections alive between requests",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 40,
+      "label": "Keep connections open between requests"
+    },
+    "connection.pool.maxSockets": {
+      "type": "number",
+      "required": true,
+      "default": 10,
+      "description": "Maximum concurrent HTTP sockets to the tracker API",
+      "validation": {
+        "min": 1,
+        "max": 100
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 50,
+      "label": "Connections at once"
+    },
+    "connection.pool.maxFreeSockets": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum idle HTTP sockets to keep in the pool",
+      "validation": {
+        "min": 0,
+        "max": 50
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "network",
+      "order": 60,
+      "label": "Idle connections kept"
+    },
+    "api.baseUrl": {
+      "type": "string",
+      "required": true,
+      "default": "https://api.example.invalid/v1",
+      "description": "Base URL for the tracker API — replace with actual API base URL",
+      "validation": {
+        "pattern": "^https://"
+      },
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 200,
+      "label": "Site address"
+    },
+    "cache.ttl.default": {
+      "type": "number",
+      "required": true,
+      "default": 3600,
+      "description": "Default cache TTL in seconds",
+      "validation": {
+        "min": 1,
+        "max": 86400
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 30,
+      "label": "Keep other answers for",
+      "helpText": "Answers that have no lifetime of their own."
+    },
+    "rateLimit.global.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable global request rate limiting",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 100,
+      "label": "Limit requests to the site"
+    },
+    "rateLimit.global.maxConcurrent": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum concurrent requests to the tracker API",
+      "validation": {
+        "min": 1,
+        "max": 50
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 110,
+      "label": "Requests at once"
+    },
+    "rateLimit.global.maxPerSecond": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum requests per second to the tracker API",
+      "validation": {
+        "min": 1,
+        "max": 100
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 120,
+      "label": "Requests per second"
+    },
+    "rateLimit.global.maxPerMinute": {
+      "type": "number",
+      "required": true,
+      "default": 60,
+      "description": "Maximum requests per minute to the tracker API",
+      "validation": {
+        "min": 1,
+        "max": 3600
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 130,
+      "label": "Requests per minute"
+    },
+    "rateLimit.global.queueSize": {
+      "type": "number",
+      "required": true,
+      "default": 50,
+      "description": "Maximum queued requests when rate limit is active",
+      "validation": {
+        "min": 1,
+        "max": 500
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 140,
+      "label": "Requests waiting, at most",
+      "helpText": "More are refused until some finish."
+    },
+    "rateLimit.perEndpoint.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable per-endpoint rate limiting",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 200,
+      "label": "Pause between calls to the same address"
+    },
+    "rateLimit.perEndpoint.defaultDelay": {
+      "type": "number",
+      "required": true,
+      "default": 1000,
+      "description": "Default inter-request delay (ms) for endpoints without a specific delay",
+      "validation": {
+        "min": 0,
+        "max": 10000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 210,
+      "label": "Pause length"
+    },
+    "retry.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": true,
+      "description": "Enable automatic request retry on failure",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 300,
+      "label": "Try again after a passing failure"
+    },
+    "retry.maxAttempts": {
+      "type": "number",
+      "required": true,
+      "default": 3,
+      "description": "Maximum retry attempts per request",
+      "validation": {
+        "min": 1,
+        "max": 10
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 310,
+      "label": "Tries, at most"
+    },
+    "retry.backoff.type": {
+      "type": "string",
+      "required": true,
+      "default": "exponential",
+      "description": "Retry backoff strategy",
+      "validation": {
+        "enum": ["fixed", "linear", "exponential"]
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 320,
+      "label": "Wait between tries"
+    },
+    "retry.backoff.initialDelay": {
+      "type": "number",
+      "required": true,
+      "default": 1000,
+      "description": "Initial retry backoff delay in milliseconds",
+      "validation": {
+        "min": 100,
+        "max": 10000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 330,
+      "label": "First wait"
+    },
+    "retry.backoff.multiplier": {
+      "type": "number",
+      "required": true,
+      "default": 2,
+      "description": "Backoff delay multiplier applied on each retry",
+      "validation": {
+        "min": 1.1,
+        "max": 5
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 340,
+      "label": "Each wait grows by"
+    },
+    "retry.backoff.maxDelay": {
+      "type": "number",
+      "required": true,
+      "default": 10000,
+      "description": "Maximum retry backoff delay in milliseconds",
+      "validation": {
+        "min": 1000,
+        "max": 60000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 350,
+      "label": "Longest wait"
+    },
+    "resilience.circuitBreaker.enabled": {
+      "type": "boolean",
+      "required": true,
+      "default": false,
+      "description": "Enable circuit breaker for this tracker (disabled until Phase 10.8)",
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 400,
+      "label": "Pause the site after repeated failures"
+    },
+    "resilience.circuitBreaker.failureThreshold": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Number of failures within failureWindow before the circuit opens",
+      "validation": {
+        "min": 1,
+        "max": 50
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 410,
+      "label": "Failures before pausing"
+    },
+    "resilience.circuitBreaker.failureWindow": {
+      "type": "number",
+      "required": true,
+      "default": 10000,
+      "description": "Rolling window in milliseconds for counting failures",
+      "validation": {
+        "min": 1000,
+        "max": 60000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 420,
+      "label": "Counted over"
+    },
+    "resilience.circuitBreaker.openDuration": {
+      "type": "number",
+      "required": true,
+      "default": 30000,
+      "description": "Duration in milliseconds the circuit stays open before attempting reset",
+      "validation": {
+        "min": 1000,
+        "max": 300000
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 430,
+      "label": "Pause for"
+    },
+    "search.fuzzyThreshold": {
+      "type": "number",
+      "required": true,
+      "default": 0.6,
+      "description": "Minimum title similarity score (0-1) to classify a candidate as a fuzzy match",
+      "validation": {
+        "min": 0.01,
+        "max": 0.99
+      },
+      "readOnly": false,
+      "isBasic": true,
+      "category": "performance",
+      "order": 520,
+      "label": "How close a title must be",
+      "helpText": "From 0.01 to 0.99. Higher finds fewer, closer matches."
+    },
+    "search.containmentScore": {
+      "type": "number",
+      "required": true,
+      "default": 0.85,
+      "description": "Similarity score assigned when one title slug contains the other, before Jaccard calculation",
+      "validation": {
+        "min": 0.5,
+        "max": 1
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 530,
+      "label": "Score when one title contains the other"
+    },
+    "search.candidateLimit": {
+      "type": "number",
+      "required": true,
+      "default": 5,
+      "description": "Maximum ranked title candidates retained per search snapshot",
+      "validation": {
+        "min": 1,
+        "max": 25
+      },
+      "readOnly": false,
+      "isBasic": true,
+      "category": "performance",
+      "order": 540,
+      "label": "Titles kept per search"
+    },
+    "search.exactMatchPolicy": {
+      "type": "string",
+      "required": true,
+      "default": "first",
+      "description": "Stop on first exact title match (first) or evaluate all variants for best rank (highestScore)",
+      "validation": {
+        "enum": ["first", "highestScore"]
+      },
+      "readOnly": false,
+      "isBasic": false,
+      "category": "performance",
+      "order": 550,
+      "label": "On an exact title match"
+    },
+    "search.resultCap": {
+      "type": "number",
+      "required": true,
+      "default": 25,
+      "description": "How many results this source gives when Tracker Search asks for every match",
+      "validation": {
+        "min": 1,
+        "max": 25
+      },
+      "readOnly": false,
+      "isBasic": true,
+      "category": "performance",
+      "order": 555,
+      "label": "Results when every match is asked for",
+      "helpText": "How many results Example Tracker gives when Tracker Search asks for every match."
+    },
+    "cache.ttl.seriesMetadata": {
+      "type": "number",
+      "required": false,
+      "default": 86400,
+      "description": "Cache TTL in seconds for series metadata responses — tracker-scoped, not user-editable",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "performance",
+      "order": 601,
+      "label": "Keep series details for"
+    },
+    "api.endpoints.login.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/auth/login",
+      "description": "Endpoint template for the source's login call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 301,
+      "label": "Address: Sign in"
+    },
+    "api.endpoints.search.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/series",
+      "description": "Endpoint template for the source's search call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 302,
+      "label": "Address: Series search"
+    },
+    "api.endpoints.series.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/series/{id}",
+      "description": "Endpoint template for the source's series call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 303,
+      "label": "Address: Series details"
+    },
+    "api.endpoints.library.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/me/library",
+      "description": "Endpoint template for the source's library call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 304,
+      "label": "Address: Your library"
+    },
+    "api.endpoints.libraryEntry.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/me/library/{id}",
+      "description": "Endpoint template for the source's libraryEntry call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 305,
+      "label": "Address: A series in your library"
+    },
+    "api.endpoints.chapters.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/series/{id}/chapters",
+      "description": "Endpoint template for the source's chapters call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 306,
+      "label": "Address: Chapter list"
+    },
+    "api.endpoints.pages.template": {
+      "type": "string",
+      "required": true,
+      "default": "${baseUrl}/chapters/{chapterId}/pages",
+      "description": "Endpoint template for the source's pages call ({id}, {chapterId} are filled per call)",
+      "readOnly": true,
+      "isBasic": false,
+      "category": "network",
+      "order": 307,
+      "label": "Address: Chapter pages"
+    },
+    "api.endpoints.search.throttle": {
+      "type": "number",
+      "required": false,
+      "default": 500,
+      "description": "Minimum milliseconds between search calls",
+      "isBasic": false,
+      "category": "network",
+      "order": 308,
+      "label": "Wait between calls: Series search"
+    },
+    "api.endpoints.library.throttle": {
+      "type": "number",
+      "required": false,
+      "default": 250,
+      "description": "Minimum milliseconds between library calls",
+      "isBasic": false,
+      "category": "network",
+      "order": 309,
+      "label": "Wait between calls: Your library"
+    },
+    "api.endpoints.library.perPage": {
+      "type": "number",
+      "required": false,
+      "default": 50,
+      "description": "Library entries the source returns per page",
+      "isBasic": false,
+      "category": "network",
+      "order": 310,
+      "label": "Results per page: Your library"
+    }
+  }
+}

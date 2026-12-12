@@ -1,0 +1,61 @@
+{
+  "pluginName": "example",
+  "displayName": "Example Tracker",
+  "pluginType": "tracker",
+  "pluginContractVersion": "4.10.0",
+  "hostApiVersion": "1.0.0",
+  "capabilities": [
+    "credential",
+    "search.query",
+    "search.lookup",
+    "enrich",
+    "enrich.cover",
+    "sync.pull",
+    "sync.push",
+    "sync.list",
+    "subscribe.add",
+    "subscribe.remove",
+    "watch.entry",
+    "watch.list",
+    "watch.summary",
+    "retrieve.chapterList",
+    "retrieve.chapterPages"
+  ],
+  "entrypoints": {
+    "pluginModule": "apiwrappers/reg-example/plugin-example.cjs",
+    "settingsFile": "apiwrappers/reg-example/example-api-settings.json"
+  },
+  "syncOptions": {
+    "statusVocabulary": {
+      "push": {
+        "READING": "reading",
+        "COMPLETED": "completed",
+        "PLAN_TO_READ": "planned",
+        "ON_HOLD": "paused",
+        "DROPPED": "dropped",
+        "RE_READING": null
+      },
+      "pull": {
+        "reading": "READING",
+        "completed": "COMPLETED",
+        "planned": "PLAN_TO_READ",
+        "considering": "PLAN_TO_READ",
+        "paused": "ON_HOLD",
+        "dropped": "DROPPED"
+      }
+    },
+    "progressAxes": {
+      "pull": ["chapter", "rating"],
+      "push": ["chapter", { "axis": "rating", "scale": "integer" }]
+    }
+  },
+  "watchOptions": { "wholeHolding": false },
+  "searchOptions": { "requiresCredential": false },
+  "retrieveOptions": { "requiresCredential": false },
+  "credentialOptions": {
+    "fields": [
+      { "key": "username", "label": "Username", "type": "text", "required": true, "description": "Your account name at the source." },
+      { "key": "password", "label": "Password", "type": "password", "required": true, "description": "Your password at the source." }
+    ]
+  }
+}

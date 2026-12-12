@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adapter Example</title>
+</head>
+<body>
+  <!--
+    The plugin's own surface: it lists its own catalog through the own-data reads and, for the
+    entry picked, offers the workspace callbacks its manifest declares, each only when the signed-in user may use
+    it (the user's acts).
+  -->
+  <input type="search" id="q" placeholder="Search…" autocomplete="off">
+  <ul id="list"></ul>
+  <section id="detail" hidden>
+    <h2 id="title"></h2>
+    <div id="actions"></div>
+    <!-- read-now's question: the title matches a Manga List entry linked to another of this plugin's entries. -->
+    <div id="ask" role="alertdialog" aria-label="Open this title?" hidden>
+      <p id="askMessage"></p>
+      <button id="askConfirm">Open it</button>
+      <button id="askCancel">Cancel</button>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+  <script src="mangalist-sdk://workspace-bridge.js"></script>
+  <script>
+    (function () {
+      var bridge = window.mangalist;
+      var el = {
+        q: document.getElementById('q'),
+        list: document.getElementById('list'),
+        detail: document.getElementById('detail'),
+        title: document.getElementById('title'),
+        actions: document.getElementById('actions'),
+        ask: document.getElementById('ask'),
+        askMessage: document.getElementById('askMessage'),
+        askConfirm: document.getElementById('askConfirm'),
+        askCancel: document.getElementById('askCancel'),
+        status: document.getElementById('status')
+      };
+      // The entry picked; the acts the user may use (null until the host says: every act then shown); the question.
+      var state = { entry: null, acts: null, ask: null };
+
+      /** Whether the user may use an act: the acts the host says, every act while it has said none. */
+      function canUse(act) {
+        return !Array.isArray(state.acts) || state.acts.indexOf(act) !== -1;
+      }
+
+      function say(text) { el.status.textContent = text || ''; }
+
+      function renderDetail() {
+        var entry = state.entry;
+        el.detail.hidden = !entry;
+        if (!entry) return;
+        el.title.textContent = entry.title;
+        el.actions.textContent = '';
+        // Read first; then Find in Manga List, which searches by the title, linked or not.
+        if (canUse('read-now')) el.actions.appendChild(button('Read', read));
+        if (canUse('find-in-mangalist')) el.actions.appendChild(button('Find in Manga List', find));
+        var asking = !!(state.ask && state.ask.id === entry.pluginEntryId);
+        el.ask.hidden = !asking;
+        el.askMessage.textContent = asking ? state.ask.message : '';
+      }
+
+      function button(label, onClick) {
+        var b = document.createElement('button');
+        b.textContent = label;
+        b.addEventListener('click', onClick);
+        return b;
+      }
+
+      /**
+       * read-now's answer: the reader opened, or the question first. A rejection carries the words to show:
+       * `nothing_to_open` when there is no entry and no content the user can reach (this example retrieves nothing, so
+       * Manga List's own content is all Read can open).
+       */
+      function onRead(id, data) {
+        var ask = data && data.opened === false && data.ask;
+        state.ask = ask && ask.entry && ask.entry.uuid ? { id: id, uuid: ask.entry.uuid, message: String(ask.message || '') } : null;
+        say(data && data.opened === true ? 'Opened in Manga List’s reader' : '');
+        renderDetail();
+      }
+
+      function failed(err) { say((err && err.message) || 'The request failed'); }
+
+      function read() {
+        var id = state.entry.pluginEntryId;
+        state.ask = null;
+        say('');
+        bridge.request('read-now', { pluginEntryId: id }).then(function (data) { onRead(id, data); }).catch(failed);
+      }
+
+      // Open it: read-now again naming the entry the question named; the host opens it only if its match still finds it.
+      el.askConfirm.addEventListener('click', function () {
+        if (!state.ask || !state.entry || state.ask.id !== state.entry.pluginEntryId) return;
+        var id = state.ask.id;
+        var uuid = state.ask.uuid;
+        state.ask = null;
+        renderDetail();
+        bridge.request('read-now', { pluginEntryId: id, openEntry: uuid }).then(function (data) { onRead(id, data); }).catch(failed);
+      });
+      el.askCancel.addEventListener('click', function () { state.ask = null; renderDetail(); });
+
+      function find() {
+        bridge.request('find-in-mangalist', { pluginEntryId: state.entry.pluginEntryId }).catch(failed);
+      }
+
+      function render(page) {
+        el.list.textContent = '';
+        (page && page.entries || []).forEach(function (entry) {
+          var li = document.createElement('li');
+          li.textContent = entry.title + ' (' + entry.status + ')';
+          li.addEventListener('click', function () {
+            if (!state.entry || state.entry.pluginEntryId !== entry.pluginEntryId) state.ask = null;
+            state.entry = entry;
+            say('');
+            renderDetail();
+          });
+          el.list.appendChild(li);
+        });
+      }
+      function load() {
+        bridge.getOwnEntries({ search: el.q.value }, { page: 1, pageSize: 50 }).then(render).catch(function () { render(null); });
+      }
+
+      // The acts the user may use: read once, and again whenever the host says they changed.
+      function setActs(acts) {
+        state.acts = Array.isArray(acts) ? acts : null;
+        renderDetail();
+      }
+      if (typeof bridge.getUserActs === 'function') bridge.getUserActs().then(setActs).catch(function () { setActs(null); });
+      if (typeof bridge.onUserActsChanged === 'function') bridge.onUserActsChanged(function (ev) { setActs(ev && ev.acts); });
+
+      el.q.addEventListener('input', load);
+      load();
+    })();
+  </script>
+</body>
+</html>

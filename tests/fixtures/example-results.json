@@ -1,0 +1,129 @@
+{
+  "_about": "The example tracker's answers, mapped from tests/fixtures/example-source.cjs by its mapping (a test keeps them equal). A never-seen plugin's results for the host's render tests (Manga List sub-plan 7.6, Decision 25): a full candidate, a thin one, and the full one's lookup.",
+  "full": {
+    "pluginEntryId": "1",
+    "title": "One",
+    "altTitles": [
+      "Uno"
+    ],
+    "confidence": 0.92,
+    "canonicalUrl": "https://example.invalid/series/1",
+    "detail": {
+      "displayTitle": "One",
+      "altTitles": [
+        "Uno"
+      ],
+      "description": "A series.\nIn two lines.",
+      "seriesStatus": "ongoing",
+      "genres": [
+        "Action",
+        "Fantasy"
+      ],
+      "year": 2017,
+      "display": {
+        "titles": [
+          {
+            "title": "One",
+            "kind": "main"
+          },
+          {
+            "title": "Uno",
+            "kind": "alternate"
+          }
+        ],
+        "descriptions": [
+          {
+            "text": "A series.\nIn two lines."
+          }
+        ],
+        "cover": {
+          "sizes": [
+            {
+              "url": "https://api.example.invalid/v1/covers/c-1"
+            }
+          ]
+        },
+        "contentRating": "suggestive",
+        "chapters": {
+          "latest": 10
+        },
+        "ratings": [
+          {
+            "source": "Example",
+            "value": 8.1,
+            "scale": 10
+          }
+        ],
+        "popularity": {
+          "follows": 1200
+        }
+      }
+    }
+  },
+  "thin": {
+    "pluginEntryId": "4",
+    "title": "Four",
+    "altTitles": [],
+    "confidence": 0.81,
+    "canonicalUrl": "https://example.invalid/series/4",
+    "detail": {
+      "displayTitle": "Four",
+      "display": {
+        "titles": [
+          {
+            "title": "Four",
+            "kind": "main"
+          }
+        ]
+      }
+    }
+  },
+  "lookup": {
+    "pluginEntryId": "1",
+    "displayTitle": "One",
+    "altTitles": [
+      "Uno"
+    ],
+    "description": "A series.\nIn two lines.",
+    "seriesStatus": "ongoing",
+    "canonicalUrl": "https://example.invalid/series/1",
+    "display": {
+      "titles": [
+        {
+          "title": "One",
+          "kind": "main"
+        },
+        {
+          "title": "Uno",
+          "kind": "alternate"
+        }
+      ],
+      "descriptions": [
+        {
+          "text": "A series.\nIn two lines."
+        }
+      ],
+      "cover": {
+        "sizes": [
+          {
+            "url": "https://api.example.invalid/v1/covers/c-1"
+          }
+        ]
+      },
+      "contentRating": "suggestive",
+      "chapters": {
+        "latest": 10
+      },
+      "ratings": [
+        {
+          "source": "Example",
+          "value": 8.1,
+          "scale": 10
+        }
+      ],
+      "popularity": {
+        "follows": 1200
+      }
+    }
+  }
+}
