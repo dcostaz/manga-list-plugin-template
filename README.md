@@ -29,6 +29,16 @@ array methods once per entry. So the client exposes one source call per contract
 mapping one function per method whose answer needs translating. Where a source cannot follow the convention, add
 an explicit `methods: { <method>: async (view, ...args) => … }` binding in `plugin-<id>.cjs`; it wins.
 
+## Where a plugin runs
+
+From a 4.11.0 host, each plugin runs in a process of its own: the host loads none of its code, and a plugin that
+stalls or crashes stops only itself. Nothing in these files changes for it. What a plugin keeps in memory (a token, a
+handle, a throttle's state) lives in that process and is lost when it ends; the host starts it again and builds a new
+instance, so keep nothing a new instance can't build again. A call that runs past its ceiling while the process gives
+no answer ends unanswered, and a write that ends that way is recorded as unknown, never as refused. The settings class
+is the host's, built from the settings file the manifest names (`entrypoints.settingsFile`): the host no longer reads
+one from the plugin's module.
+
 ## Make a new tracker
 
 1. Copy the repo; rename `reg-example` to `reg-<id>` and every `example` file name to `<id>`.
