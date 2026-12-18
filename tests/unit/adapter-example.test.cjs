@@ -83,7 +83,7 @@ test('the path never comes from settings: a call without its grant is refused', 
     await assert.rejects(inst.listEntries({}, { page: 1, pageSize: 10 }, callContext({ credential: null })), (e) => isPluginError(e) && e.code === 'host_contract_violation');
 });
 
-test('the package carries the definition, its layers, the settings document and the surface, never the SDK', async () => {
+test('the package carries the definition, its layers, the manifest twice, the settings document and the surface, never the SDK', async () => {
     const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'adapter-example-')), 'example.zip');
     await buildAdapterExamplePackage({ outputPath: out });
     const zip = await JSZip.loadAsync(fs.readFileSync(out));
@@ -92,12 +92,15 @@ test('the package carries the definition, its layers, the settings document and 
         'apiwrappers/reg-adapter-example/adapter-example-settings.json',
         'apiwrappers/reg-adapter-example/mapping-adapter-example.cjs',
         'apiwrappers/reg-adapter-example/plugin-adapter-example.cjs',
+        'apiwrappers/reg-adapter-example/plugin-package.json',
         'apiwrappers/reg-adapter-example/source-adapter-example.cjs',
         'plugin-package.json',
         'web/index.html',
     ]);
     const packed = JSON.parse(await zip.file('plugin-package.json').async('string'));
     assert.equal(packed.entrypoints.pluginModule, 'apiwrappers/reg-adapter-example/plugin-adapter-example.cjs');
+    // Beside the module too, which requires it: the host's loader reads the root's.
+    assert.deepEqual(JSON.parse(await zip.file('apiwrappers/reg-adapter-example/plugin-package.json').async('string')), packed);
 });
 
 test("the workspace declares read-now; its page reads it, asks its question, and shows only the user's acts", () => {

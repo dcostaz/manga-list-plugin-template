@@ -161,7 +161,11 @@ async function buildAdapterExamplePackage(options = {}) {
       archive.file(src, { name: dest });
     }
 
-    archive.append(JSON.stringify(manifest, null, 2), { name: 'plugin-package.json' });
+    // The manifest twice, as the tracker's package has it: at the root, where the host's loader reads it, and beside
+    // the module, which requires it (`require('./plugin-package.json')`).
+    const manifestText = JSON.stringify(manifest, null, 2);
+    archive.append(manifestText, { name: 'plugin-package.json' });
+    archive.append(manifestText, { name: 'apiwrappers/reg-adapter-example/plugin-package.json' });
     archive.finalize();
   });
 }
